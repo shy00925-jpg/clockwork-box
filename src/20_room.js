@@ -5,18 +5,18 @@ const GP=(()=>{const p=[[-.16,-.13]];const add=(d,a)=>{const q=p[p.length-1];p.p
 const GFIX_R=.04,GFIX_N=16;
 // 열쇠 도안은 게임을 켤 때마다 새로 정해진다 (날 네 개, 눈금 0~3, 서로 다른 값이 셋 이상)
 const KEY_TARGET=(()=>{for(;;){const t=[0,0,0,0].map(()=>Math.floor(Math.random()*4));if(new Set(t).size>=3)return t;}})();
-// 고리 연동표: k번 고리를 돌리면 [고리, 방향]들이 함께 돈다 (0 = 가장 안쪽 … 3 = 가장 바깥)
-//   첫째→넷째(같은 쪽) · 둘째→셋째(같은 쪽) · 셋째→첫째(반대쪽) · 넷째→둘째(같은 쪽)·셋째(반대쪽)
-const RING_LINK=[[[0,1],[3,1]],[[1,1],[2,1]],[[2,1],[0,-1]],[[3,1],[2,-1],[1,1]]];
+// 고리 연동표: k번 고리를 돌리면 [고리, 방향]들이 함께 돈다 (0 = 가장 안쪽 … 2 = 가장 바깥)
+//   첫째→둘째(같은 쪽) · 둘째→셋째(같은 쪽) · 셋째→둘째(같은 쪽)·첫째(반대쪽)  — 서로 물려 있어 한 고리씩 차례로 맞출 수 없다
+const RING_LINK=[[[0,1],[1,1]],[[1,1],[2,1]],[[2,1],[1,1],[0,-1]]],RING_N=RING_LINK.length,RING_STATES=8**RING_N;
 const ringMove=(s,k,d)=>{const n=s.slice();for(const [r,sg] of RING_LINK[k])n[r]=(((n[r]+sg*d)%8)+8)%8;return n;};
-const ringEnc=s=>s[0]|s[1]<<3|s[2]<<6|s[3]<<9,ringDec=c=>[c&7,c>>3&7,c>>6&7,c>>9&7];
-function solveRings(start){const prev=new Int32Array(4096).fill(-1),op=new Int8Array(4096),s0=ringEnc(start);prev[s0]=s0;let q=[s0];   // 너비 우선 탐색: 최단 회전 순서
+const ringEnc=s=>s.reduce((a,v,i)=>a|v<<(3*i),0),ringDec=c=>Array.from({length:RING_N},(_,i)=>c>>(3*i)&7);
+function solveRings(start){const prev=new Int32Array(RING_STATES).fill(-1),op=new Int8Array(RING_STATES),s0=ringEnc(start);prev[s0]=s0;let q=[s0];   // 너비 우선 탐색: 최단 회전 순서
   while(q.length){const nq=[];for(const c of q){if(c===0){const p=[];let x=c;while(x!==s0){p.unshift([op[x]>>1,op[x]&1?-1:1]);x=prev[x];}return p;}
-    const s=ringDec(c);for(let k=0;k<4;k++)for(const d of [1,-1]){const n=ringEnc(ringMove(s,k,d));if(prev[n]<0){prev[n]=c;op[n]=k<<1|(d<0?1:0);nq.push(n);}}}q=nq;}return null;}
-function ringReach(){const seen=new Uint8Array(4096);seen[0]=1;let q=[0],n=1;while(q.length){const nq=[];for(const c of q){const s=ringDec(c);for(let k=0;k<4;k++)for(const d of [1,-1]){const m=ringEnc(ringMove(s,k,d));if(!seen[m]){seen[m]=1;n++;nq.push(m);}}}q=nq;}return n;}
-const RING_INIT=(()=>{for(let i=0;i<300;i++){const s=[0,0,0,0].map(()=>1+Math.floor(Math.random()*7)),p=solveRings(s);if(p&&p.length>=8&&p.length<=13)return s;}return [3,6,5,2];})();
-const SLIDE_INIT=[ // id, 가로(h)/세로(v), 행, 열, 길이
-  ['K','h',2,0,2],['A','v',1,2,2],['B','h',0,1,2],['D','v',1,3,2],['E','v',2,4,2],['F','v',0,4,2],['C','h',3,2,2],['G','v',3,0,2],['I','h',4,1,2],['H','h',4,3,2]];
+    const s=ringDec(c);for(let k=0;k<RING_N;k++)for(const d of [1,-1]){const n=ringEnc(ringMove(s,k,d));if(prev[n]<0){prev[n]=c;op[n]=k<<1|(d<0?1:0);nq.push(n);}}}q=nq;}return null;}
+function ringReach(){const seen=new Uint8Array(RING_STATES);seen[0]=1;let q=[0],n=1;while(q.length){const nq=[];for(const c of q){const s=ringDec(c);for(let k=0;k<RING_N;k++)for(const d of [1,-1]){const m=ringEnc(ringMove(s,k,d));if(!seen[m]){seen[m]=1;n++;nq.push(m);}}}q=nq;}return n;}
+const RING_INIT=(()=>{for(let i=0;i<300;i++){const s=Array.from({length:RING_N},()=>1+Math.floor(Math.random()*7)),p=solveRings(s);if(p&&p.length>=6&&p.length<=10)return s;}return [3,6,5];})();
+const SLIDE_N=6;                               // 빗장 판 한 변의 칸 수 (붉은 빗장은 위에서 셋째 줄, 오른쪽 출구로 나간다)
+const SLIDE_INIT=[["K","h",2,0,2],["A","v",4,0,2],["B","v",2,3,2],["C","v",4,5,2],["D","v",2,4,2],["E","v",1,5,2],["F","v",0,0,2],["G","v",0,2,2],["H","h",5,1,2],["I","h",4,1,2],["J","h",1,3,2],["L","v",4,3,2]]; // id, 가로(h)/세로(v), 행, 열, 길이
 const MAZE={Ro:.185,rings:[{R:.14,gap:180},{R:.095,gap:20},{R:.05,gap:200}],radials:[{a:90,r0:.14,r1:.185},{a:270,r0:.095,r1:.14},{a:110,r0:.05,r1:.095}],
   gapW:.042,wall:.003,ball:.008,hole:.012,start:[.1625,0]};
 
@@ -158,7 +158,7 @@ const desk=G(scene,-2.55,0,-.3);const deskS={open:0,target:0};
     for(let i=0;i<5200;i++){g.strokeStyle=`rgba(${rnd()<.5?'255,240,210':'10,10,30'},${rr(.02,.07)})`;g.lineWidth=rr(1,3);const px=rnd()*w,py=rnd()*h;g.beginPath();g.moveTo(px,py);g.lineTo(px+rr(-14,14),py+rr(-4,4));g.stroke();}
     const vg=g.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.7);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=vg;g.fillRect(0,0,w,h);});
   const bpm=M(new THREE.PlaneGeometry(.9,.6),St({map:bpt,roughness:.7,envMapIntensity:.05,emissive:0x222233,emissiveMap:bpt,emissiveIntensity:.5}),bp,0,0,.0185,false);
-  put(plaque(.26,.03,(c,W,H)=>{c.font=`bold ${H*.5}px serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('달밤의 시계탑',W/2,H/2);},1800),bp,0,-.325,.02);
+  put(plaque(.26,.03,(c,W,H)=>{c.font=`bold ${H*.5}px serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('TURRIS HOROLOGII',W/2,H/2);},1800),bp,0,-.325,.02);
   reg('blueprint',bp,{view:'blueprint',label:'벽에 걸린 그림',click(){toast('달밤의 시계탑을 그린 유화. 엘리아스가 젊은 날 처음 지은 탑이라고 한다. 지금도 저 시계는 돌고 있을까.');}});
 }
 /* ───────────────────────── 괘종시계 (동쪽 벽) ───────────────────────── */
@@ -277,7 +277,7 @@ const shelf=G(scene,-1.3,0,-2.8);const boxS={open:0,target:0};
     for(let i=0;i<4200;i++){g.strokeStyle=`rgba(${rnd()<.5?'255,240,210':'10,10,30'},${rr(.02,.07)})`;g.lineWidth=rr(1,3);const px=rnd()*w,py=rnd()*h;g.beginPath();g.moveTo(px,py);g.lineTo(px+rr(-14,14),py+rr(-4,4));g.stroke();}
     const vg=g.createRadialGradient(w/2,h/2,h*.32,w/2,h/2,w*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.42)');g.fillStyle=vg;g.fillRect(0,0,w,h);});
   M(new THREE.PlaneGeometry(.68,.68),St({map:ft,roughness:.7,envMapIntensity:.04,emissive:0x222226,emissiveMap:ft,emissiveIntensity:.45}),fr,0,0,.0185,false);
-  put(plaque(.24,.03,(c,W,H)=>{c.font=`bold ${H*.5}px serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('새벽의 항구',W/2,H/2);},1800),fr,0,-.365,.02);
+  put(plaque(.24,.03,(c,W,H)=>{c.font=`bold ${H*.5}px serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('PORTUS AURORAE',W/2,H/2);},1800),fr,0,-.365,.02);
   reg('ringChart',fr,{view:'chart',label:'벽에 걸린 그림',click(){toast('새벽빛 속에 닻을 올리는 범선을 그린 유화. 뒷면에 “언젠가 이 방을 나서는 날에”라고 적혀 있다.');}});
 }
 /* ───────────────────────── 지구의 (장식) ───────────────────────── */

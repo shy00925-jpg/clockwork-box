@@ -55,7 +55,7 @@ const L1={ang:0,prog:0,solved:false,nodes:[],tooth:0,jamT:0};
   for(let i=1;i<=3;i++){const n=L1.nodes[i],sp=G(g,n.p[0],n.p[1],0);
     M(lathe([[0,0],[.012,0],[.014,.003],[.009,.007],[.0042,.009],[.0042,.026],[.003,.028],[0,.028]],20),MAT.steel,sp).rotation.x=PI/2;
     hitProxy(sp,cyl(.024,.024,.03,16),0,0,.016).rotation.x=PI/2;
-    n.it=reg('spindle'+i,sp,{view:'cubeFront',label:()=>n.r?GEAR[n.id].name+' (클릭하면 빼낸다)':'빈 축 '+['Ⅰ','Ⅱ','Ⅲ'][i-1],
+    n.it=reg('spindle'+i,sp,{view:'cubeFront',label:()=>n.r?trf('{0} (클릭하면 빼낸다)',tr(GEAR[n.id].name)):trf('빈 축 {0}',['Ⅰ','Ⅱ','Ⅲ'][i-1]),
       click(){if(L1.solved)return;if(n.r){l1Remove(i);}else toast('빈 축이다. 맞는 크기의 톱니바퀴를 끼워야 한다. (인벤토리에서 톱니를 고른 뒤 축을 클릭)');},
       use(id){if(!GEAR[id]||L1.solved)return false;if(n.r){toast('이 축에는 이미 톱니가 끼워져 있다. 먼저 클릭해서 빼내자.');return true;}return l1Place(i,id),true;}});}
   reg('crank',hitProxy(drv,cyl(.048,.048,.04,20),0,0,.01),{view:'cubeFront',label:'크랭크 (잡고 원을 그리며 돌린다)',click(){},
@@ -88,9 +88,9 @@ function l1Turn(d){if(L1.solved||!d)return;const full=l1Angles();
   const p=L1.prog;L1.shutter.position.z=-.006-Math.min(1,p*10)*.012;L1.shutter.position.y=-.15+Math.max(0,(p-.1)/.9)*.108;L1.rack.position.y=-.03+p*.11;
   if(p>=1){L1.solved=true;SFX.clunk();toast('셔터가 끝까지 올라가고, 안쪽 칸에서 황동 캡슐이 모습을 드러냈다.');solveLock(0);}}
 
-/* ═════════ 자물쇠 2 — 오른쪽: 서로 얽혀 도는 네 겹 고리 + 미끄럼 핀 ═════════ */
-const L2={st:RING_INIT.slice(),ang:[0,0,0,0],peg:.195,solved:false,busy:false,rings:[],open:false};
-const RING_R=[[.046,.074],[.078,.106],[.110,.138],[.142,.170]],PEG_STOP=[.087,.119,.151,.183];L2.rmid=RING_R.map(r=>(r[0]+r[1])/2);
+/* ═════════ 자물쇠 2 — 오른쪽: 서로 얽혀 도는 세 겹 고리 + 미끄럼 핀 ═════════ */
+const L2={st:RING_INIT.slice(),ang:[0,0,0],peg:.195,solved:false,busy:false,rings:[],open:false};
+const RING_R=[[.058,.092],[.097,.131],[.136,.170]],PEG_STOP=[.105,.144,.183];L2.rmid=RING_R.map(r=>(r[0]+r[1])/2);
 {
   const g=fRight,hole=new THREE.Path();hole.absarc(0,0,.178,0,TAU,true);
   const plate=M(plateGeo([hole]),MAT.iron,g);reg('plateRight',plate,{view:()=>cubeView('cubeRight'),label:'기계 상자 — 오른쪽 면',click(){}});corners(g);
@@ -101,14 +101,14 @@ const RING_R=[[.046,.074],[.078,.106],[.110,.138],[.142,.170]],PEG_STOP=[.087,.1
   M(lathe([[0,-.012],[.174,-.012],[.176,-.01],[.176,.002],[.172,.004],[0,.004]],96),MAT.brassD,D).rotation.x=PI/2;
   for(const y of [-.07,.07]){const h=M(cyl(.007,.007,.04,14),MAT.brassB,door,-.004,y,.004);}
   M(rbox(.012,.2,.002,.001,1),MAT.black,D,0,.1,.0045,false);          // 핀이 지나는 길
-  M(lathe([[0,0],[.039,0],[.042,.004],[.036,.012],[.018,.016],[.018,.008],[0,.008]],48),MAT.brassB,D,0,0,.004).rotation.x=PI/2;
+  M(lathe([[0,0],[.05,0],[.053,.004],[.046,.012],[.02,.016],[.02,.008],[0,.008]],48),MAT.brassB,D,0,0,.004).rotation.x=PI/2;
   M(cyl(.013,.013,.004,24),MAT.black,D,0,0,.013,false).rotation.x=PI/2;
-  const mats=[MAT.brassB,MAT.copper,MAT.steel,MAT.brass],ringMark=St({color:0xc01818,emissive:0x700808,emissiveIntensity:.8,roughness:.3,metalness:.2});
-  for(let k=0;k<4;k++){const [ri,ro]=RING_R[k],rg=G(D,0,0,.005);L2.rings.push(rg);const gap=.03/ri;
+  const mats=[MAT.brassB,MAT.copper,MAT.brass],ringMark=St({color:0xc01818,emissive:0x700808,emissiveIntensity:.8,roughness:.3,metalness:.2});
+  for(let k=0;k<RING_N;k++){const [ri,ro]=RING_R[k],rg=G(D,0,0,.005);L2.rings.push(rg);const gap=.036/ri;
     M(sectorGeo(ri,ro,gap,.009),mats[k],rg);
-    for(let i=1;i<8;i++){const a=PI/2+i*PI/4,rm=(ri+ro)/2;M(sph(.004,12),k===2?MAT.brassB:MAT.steel,rg,Math.cos(a)*rm,Math.sin(a)*rm,.0105,false);}
+    for(let i=1;i<8;i++){const a=PI/2+i*PI/4,rm=(ri+ro)/2;M(sph(.0046,12),MAT.steel,rg,Math.cos(a)*rm,Math.sin(a)*rm,.0105,false);}
     for(const s of [-1,1]){const a=PI/2+s*(gap/2+.022/ri);M(rbox(.0045,ro-ri-.008,.003,.001,1),ringMark,rg,Math.cos(a)*(ri+ro)/2,Math.sin(a)*(ri+ro)/2,.0105,false).rotation.z=a-PI/2;}
-    reg('ring'+k,rg,{view:'cubeRight',label:['첫째 고리 (가장 안쪽)','둘째 고리','셋째 고리','넷째 고리 (가장 바깥)'][k]+' — 잡고 돌린다',enabled:()=>!L2.solved,click(){},
+    reg('ring'+k,rg,{view:'cubeRight',label:()=>trf('{0} — 잡고 돌린다',tr(['첫째 고리 (가장 안쪽)','둘째 고리','셋째 고리 (가장 바깥)'][k])),enabled:()=>!L2.solved,click(){},
       dragStart(ray){if(L2.busy||L2.peg<.19)return this.ok=false;this.ok=true;const p=rayLocal(ray,g,.015);this.a=Math.atan2(p.y,p.x);this.acc=0;this.tk=0;},
       drag(ray){if(!this.ok)return;const p=rayLocal(ray,g,.015);if(!p)return;const a=Math.atan2(p.y,p.x),d=clamp(wrapPi(a-this.a),-.5,.5);this.a=a;this.acc+=d;l2Apply(k,d);
         const t=Math.round(this.acc/(PI/4));if(t!==this.tk){this.tk=t;SFX.ratchet();}},
@@ -120,7 +120,7 @@ const RING_R=[[.046,.074],[.078,.106],[.110,.138],[.142,.170]],PEG_STOP=[.087,.1
   reg('peg',peg,{view:'cubeRight',label:'미끄럼 핀 (중심 쪽으로 끌어내린다)',enabled:()=>!L2.solved,click(){},
     dragStart(ray){this.ok=!L2.busy;this.hit=false;const p=rayLocal(ray,g,.03);this.off=p?p.y-L2.peg:0;},
     drag(ray){if(!this.ok)return;const p=rayLocal(ray,g,.03);if(!p)return;const lim=l2PegLimit();const want=p.y-this.off;const v=clamp(want,lim,.195);
-      if(want<lim-.004&&!this.hit&&lim>0){this.hit=true;SFX.clunk();toast('핀이 고리에 막혔다. 네 고리의 홈이 모두 핀이 지나는 길(맨 위)에 일직선으로 놓여야 한다.');}
+      if(want<lim-.004&&!this.hit&&lim>0){this.hit=true;SFX.clunk();toast('핀이 고리에 막혔다. 세 고리의 홈이 모두 핀이 지나는 길(맨 위)에 일직선으로 놓여야 한다.');}
       if(Math.floor(v*200)!==Math.floor(L2.peg*200))SFX.tick();l2SetPeg(v);},
     dragEnd(){if(!this.ok)return;l2ReleasePeg();}});
   const gm=makeItem('gearM');gm.position.set(0,0,-.05);gm.rotation.set(.18,.14,0);g.add(gm);M(cyl(.004,.004,.03,10),MAT.steel,g,0,0,-.064,false).rotation.x=PI/2;
@@ -128,16 +128,16 @@ const RING_R=[[.046,.074],[.078,.106],[.110,.138],[.142,.170]],PEG_STOP=[.087,.1
   l2Commit(0,0);
 }
 function l2Apply(k,d){const a=L2.ang;for(const [r,sg] of RING_LINK[k])a[r]+=sg*d;L2.rings.forEach((r,i)=>r.rotation.z=a[i]);}
-function l2Commit(k,steps){if(steps)L2.st=ringMove(L2.st,k,steps);for(let i=0;i<4;i++)L2.ang[i]=L2.st[i]*PI/4;L2.rings.forEach((r,i)=>r.rotation.z=L2.ang[i]);if(steps){S.moves++;SFX.click();if(L2.st.every(v=>v===0))progress('ringsAligned');}}
-function l2PegLimit(){for(let i=3;i>=0;i--)if(L2.st[i])return PEG_STOP[i];return 0;}
+function l2Commit(k,steps){if(steps)L2.st=ringMove(L2.st,k,steps);for(let i=0;i<RING_N;i++)L2.ang[i]=L2.st[i]*PI/4;L2.rings.forEach((r,i)=>r.rotation.z=L2.ang[i]);if(steps){S.moves++;SFX.click();if(L2.st.every(v=>v===0))progress('ringsAligned');}}
+function l2PegLimit(){for(let i=RING_N-1;i>=0;i--)if(L2.st[i])return PEG_STOP[i];return 0;}
 function l2SetPeg(v){L2.peg=v;L2.pegG.position.y=v;}
 function l2ReleasePeg(){if(L2.solved)return;if(L2.peg<=.03){l2Solve();return;}const a=L2.peg;L2.busy=true;tween(.25,t=>l2SetPeg(lerp(a,.195,t)),E.out,()=>{L2.busy=false;});}
-function l2Solve(){L2.solved=true;l2SetPeg(0);SFX.clunk();toast('핀이 네 고리를 꿰뚫고 중심에 박혔다. 고리 전체가 금고 문처럼 열린다.');
+function l2Solve(){L2.solved=true;l2SetPeg(0);SFX.clunk();toast('핀이 세 고리를 꿰뚫고 중심에 박혔다. 고리 전체가 금고 문처럼 열린다.');
   after(.5,()=>{SFX.whirr();tween(1.0,t=>{L2.rings.forEach((r,i)=>r.rotation.z=(i%2?-1:1)*t*TAU);},E.io);});
   after(1.6,()=>{SFX.latch();tween(1.5,t=>L2.door.rotation.y=-t*2.0,E.io,()=>{L2.open=true;});});solveLock(1);}
 
 /* ═════════ 자물쇠 3 — 왼쪽: 미끄럼 빗장 ═════════ */
-const L3={pieces:[],solved:false,open:false,s:.058,x0:-.165,y0:.145};
+const L3={pieces:[],solved:false,open:false,s:.29/SLIDE_N,x0:-.165,y0:.145};
 {
   const g=fLeft,hole=rrectHole(-.187,-.187,.374,.374,.01);
   const plate=M(plateGeo([hole]),MAT.brassD,g);reg('plateLeft',plate,{view:()=>cubeView('cubeLeft'),label:'기계 상자 — 왼쪽 면',click(){}});
@@ -145,18 +145,18 @@ const L3={pieces:[],solved:false,open:false,s:.058,x0:-.165,y0:.145};
   const door=G(g,-.19,0,0);L3.door=door;const D=G(door,.19,0,0);L3.D=D;
   const panel=M(rbox(.37,.37,.014,.008),MAT.ebony,D,0,0,-.007);reg('slidePanel',panel,{view:()=>cubeView('cubeLeft'),label:'기계 상자 — 왼쪽 면',click(){}});
   for(const y of [-.1,.1])M(cyl(.007,.007,.05,14),MAT.brassB,door,-.002,y,.004);
-  const s=L3.s,bw=5*s;M(rbox(bw+.004,bw+.004,.004,.003,1),MAT.iron,D,L3.x0+bw/2,L3.y0-bw/2,.001,false);
-  for(let i=1;i<5;i++){M(rbox(.0012,bw,.0012,.0004,1),MAT.brassD,D,L3.x0+i*s,L3.y0-bw/2,.0034,false);M(rbox(bw,.0012,.0012,.0004,1),MAT.brassD,D,L3.x0+bw/2,L3.y0-i*s,.0034,false);}
+  const s=L3.s,bw=SLIDE_N*s;M(rbox(bw+.004,bw+.004,.004,.003,1),MAT.iron,D,L3.x0+bw/2,L3.y0-bw/2,.001,false);
+  for(let i=1;i<SLIDE_N;i++){M(rbox(.0012,bw,.0012,.0004,1),MAT.brassD,D,L3.x0+i*s,L3.y0-bw/2,.0034,false);M(rbox(bw,.0012,.0012,.0004,1),MAT.brassD,D,L3.x0+bw/2,L3.y0-i*s,.0034,false);}
   // 테두리 (오른쪽 가운데 행에 출구)
   const fm=MAT.brass,t=.012;M(rbox(bw+2*t,t,.016,.003),fm,D,L3.x0+bw/2,L3.y0+t/2,.008);M(rbox(bw+2*t,t,.016,.003),fm,D,L3.x0+bw/2,L3.y0-bw-t/2,.008);
-  M(rbox(t,bw,.016,.003),fm,D,L3.x0-t/2,L3.y0-bw/2,.008);M(rbox(t,2*s,.016,.003),fm,D,L3.x0+bw+t/2,L3.y0-s,.008);M(rbox(t,2*s,.016,.003),fm,D,L3.x0+bw+t/2,L3.y0-4*s,.008);
+  M(rbox(t,bw,.016,.003),fm,D,L3.x0-t/2,L3.y0-bw/2,.008);M(rbox(t,2*s,.016,.003),fm,D,L3.x0+bw+t/2,L3.y0-s,.008);M(rbox(t,(SLIDE_N-3)*s,.016,.003),fm,D,L3.x0+bw+t/2,L3.y0-(3+(SLIDE_N-3)/2)*s,.008);
   M(rbox(.05,.008,.014,.002,1),fm,D,L3.x0+bw+.027,L3.y0-2*s+.004,.007);M(rbox(.05,.008,.014,.002,1),fm,D,L3.x0+bw+.027,L3.y0-3*s-.004,.007);M(rbox(.008,s+.016,.014,.002,1),fm,D,L3.x0+bw+.052,L3.y0-2.5*s,.007);
   put(plaque(.1,.022,(c,W,H)=>{c.font=`bold ${H*.5}px serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('III · PESSULUS',W/2,H/2);},2400),D,-.1,-.172,.001);
-  const pm=[MAT.brassB,MAT.copper,MAT.brass,MAT.brassB,MAT.copper,MAT.brass,MAT.brassB,MAT.copper,MAT.brass];let mi=0;
+  const pm=[MAT.brassB,MAT.copper,MAT.brass];let mi=0;
   for(const [id,dir,r,c,len] of SLIDE_INIT){const pc={id,dir,r,c,len};const w=dir==='h'?len*s:s,h=dir==='h'?s:len*s;const o=G(D);pc.obj=o;
     if(id==='K'){M(rbox(w-.006,h-.006,.014,.006),MAT.steel,o,0,0,.011);M(new THREE.IcosahedronGeometry(.011,1),gemMat(0xb01008),o,-.02,0,.018,false).scale.z=.6;
       const ar=new THREE.Shape();ar.moveTo(0,-.012);ar.lineTo(.02,0);ar.lineTo(0,.012);ar.closePath();M(EXT(ar,.002,.0005,4),MAT.brassB,o,.012,0,.018,false);}
-    else{M(rbox(w-.006,h-.006,.014,.006),pm[mi++],o,0,0,.011);const gr=dir==='h'?[w-.03,.004]:[.004,h-.03];M(rbox(gr[0],gr[1],.002,.001,1),MAT.brassD,o,0,0,.0185,false);
+    else{M(rbox(w-.006,h-.006,.014,.006),pm[(mi++)%3],o,0,0,.011);const gr=dir==='h'?[w-.03,.004]:[.004,h-.03];M(rbox(gr[0],gr[1],.002,.001,1),MAT.brassD,o,0,0,.0185,false);
       for(const e of [-1,1])M(sph(.0045,10),MAT.steel,o,dir==='h'?e*(w/2-.014):0,dir==='h'?0:e*(h/2-.014),.0185,false);}
     L3.pieces.push(pc);l3Pos(pc,dir==='h'?c:r);
     reg('slide'+id,o,{view:'cubeLeft',label:id==='K'?'붉은 보석 빗장 (오른쪽 출구로 빼낸다)':'황동 막대 (밀어서 옮긴다)',enabled:()=>!L3.solved,click(){},
@@ -168,14 +168,14 @@ const L3={pieces:[],solved:false,open:false,s:.058,x0:-.165,y0:.145};
   const wt=makeItem('weight');wt.position.set(0,.0,-.052);g.add(wt);regPickup('weight',wt,'cubeLeft',()=>L3.open,.05);
 }
 function l3Pos(pc,v){const s=L3.s;if(pc.dir==='h')pc.obj.position.set(L3.x0+(v+pc.len/2)*s,L3.y0-(pc.r+.5)*s,0);else pc.obj.position.set(L3.x0+(pc.c+.5)*s,L3.y0-(v+pc.len/2)*s,0);}
-function l3Occ(pieces,skip){const o=new Array(25).fill(false);for(const p of pieces){if(p===skip)continue;for(let k=0;k<p.len;k++){const r=p.dir==='h'?p.r:p.r+k,c=p.dir==='h'?p.c+k:p.c;o[r*5+c]=true;}}return o;}
-function l3Range(pc,pieces=L3.pieces){const o=l3Occ(pieces,pc);let lo=pc.dir==='h'?pc.c:pc.r,hi=lo;const cell=v=>pc.dir==='h'?o[pc.r*5+v]:o[v*5+pc.c];
-  while(lo-1>=0&&!cell(lo-1))lo--;while(hi+pc.len<=4&&!cell(hi+pc.len))hi++;return [lo,hi];}
+function l3Occ(pieces,skip){const o=new Array(SLIDE_N*SLIDE_N).fill(false);for(const p of pieces){if(p===skip)continue;for(let k=0;k<p.len;k++){const r=p.dir==='h'?p.r:p.r+k,c=p.dir==='h'?p.c+k:p.c;o[r*SLIDE_N+c]=true;}}return o;}
+function l3Range(pc,pieces=L3.pieces){const o=l3Occ(pieces,pc);let lo=pc.dir==='h'?pc.c:pc.r,hi=lo;const cell=v=>pc.dir==='h'?o[pc.r*SLIDE_N+v]:o[v*SLIDE_N+pc.c];
+  while(lo-1>=0&&!cell(lo-1))lo--;while(hi+pc.len<=SLIDE_N-1&&!cell(hi+pc.len))hi++;return [lo,hi];}
 function l3Move(id,n){const pc=L3.pieces.find(p=>p.id===id);if(L3.solved||!pc)return false;const rg=l3Range(pc),cur=pc.dir==='h'?pc.c:pc.r;if(n<rg[0]||n>rg[1])return false;
   if(n===cur){l3Pos(pc,n);return true;}if(pc.dir==='h')pc.c=n;else pc.r=n;if(S.fast)l3Pos(pc,n);S.moves++;SFX.click();
-  if(pc.id==='K'&&pc.c===3)l3Solve(pc);else if(pc.id==='K')progress('slideK');return true;}
+  if(pc.id==='K'&&pc.c===SLIDE_N-2)l3Solve(pc);else if(pc.id==='K')progress('slideK');return true;}
 function l3Solve(pc){L3.solved=true;toast('붉은 보석 빗장이 출구로 빠져나가며 걸쇠를 밀어냈다.');
-  after(.15,()=>{SFX.slide();tween(.5,t=>l3Pos(pc,3+t*.82),E.io,()=>SFX.clunk());});
+  after(.15,()=>{SFX.slide();tween(.5,t=>l3Pos(pc,SLIDE_N-2+t*.048/L3.s),E.io,()=>SFX.clunk());});
   after(1.3,()=>{SFX.latch();tween(1.5,t=>L3.door.rotation.y=-t*1.95,E.io,()=>{L3.open=true;});});solveLock(2);}
 
 /* ═════════ 자물쇠 4 — 뒷면: 변형 열쇠 ═════════ */
@@ -188,7 +188,7 @@ const L4={solved:false,drawer:0,busy:false,open:false};
     const tw=W*.07,base=sy+H*.035,u=H*.13;KEY_TARGET.forEach((lv,i)=>{const x=W*.4+i*W*.125;c.fillRect(x-tw/2,base,tw,H*.07+lv*u);});
     c.lineWidth=1.5;c.setLineDash([6,6]);c.font=`${H*.1}px serif`;c.textAlign='left';c.textBaseline='middle';for(let k=0;k<4;k++){const y=base+H*.07+k*u;c.beginPath();c.moveTo(W*.33,y);c.lineTo(W*.9,y);c.stroke();c.fillText(String(k),W*.915,y);}c.setLineDash([]);
     c.font=`bold ${H*.11}px serif`;c.textAlign='left';c.fillText('IV · CLAVIS',W*.035,H*.87);},2600);
-  pq.position.set(0,.135,.002);g.add(pq);reg('keyPlaque',pq,{view:'cubeBack',label:'열쇠 날 도안',click(){toast('열쇠의 옆모습이 새겨져 있다. 손잡이 쪽부터 날 네 개의 길이가 눈금 '+KEY_TARGET.join(' · ')+' 에 닿아 있다.');progress('sawPlaque');}});
+  pq.position.set(0,.135,.002);g.add(pq);reg('keyPlaque',pq,{view:'cubeBack',label:'열쇠 날 도안',click(){toast(trf('열쇠의 옆모습이 새겨져 있다. 손잡이 쪽부터 날 네 개의 길이가 눈금 {0} 에 닿아 있다.',KEY_TARGET.join(' · ')));progress('sawPlaque');}});
   const es=G(g,0,.005,0);L4.es=es;
   M(lathe([[0,0],[.062,0],[.066,.004],[.06,.01],[.05,.012],[.046,.008],[0,.008]],64),MAT.brassB,es).rotation.x=PI/2;
   for(let i=0;i<8;i++){const a=i/8*TAU+PI/8;M(sph(.004,10),MAT.steel,es,Math.cos(a)*.055,Math.sin(a)*.055,.011,false);}

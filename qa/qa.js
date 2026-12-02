@@ -76,8 +76,8 @@ export const steps = {
     document.getElementById('btnL').click(); QA.pump(1.3); QA.ok(S.view === 'cubeLeft', '◀ 버튼으로 왼쪽 면');
     const mv = (id, n) => { const it = G.IT['slide' + id], o = it.obj, D = o.parent, pc = G.L3.pieces.find(p => p.id === id), cur = pc.dir === 'h' ? pc.c : pc.r, d = (n - cur) * G.L3.s;
       const p0 = [o.position.x, o.position.y], p1 = pc.dir === 'h' ? [p0[0] + d, p0[1]] : [p0[0], p0[1] - d]; const pts = []; for (let i = 0; i <= 5; i++)pts.push(QA.proj(D, p0[0] + (p1[0] - p0[0]) * i / 5, p0[1] + (p1[1] - p0[1]) * i / 5, .02)); QA.drag(pts); return (pc.dir === 'h' ? pc.c : pc.r); };
-    QA.ok(mv('K', 3) === 0, '막힌 빗장은 움직이지 않음'); QA.ok(mv('A', 0) === 1, '막힌 세로 막대도 움직이지 않음');
-    for (const [id, n] of G.solveSlide()) QA.ok(mv(id, n) === n, `빗장 드래그 ${id} → ${n}`);
+    QA.ok(mv('K', G.SLIDE_N - 2) < G.SLIDE_N - 2, '막힌 빗장은 출구까지 가지 못함'); QA.ok(G.solveSlide().length >= 12, '빗장 최소 수: ' + G.solveSlide().length);
+    for (const [id, n] of G.solveSlide(G.L3.pieces)) QA.ok(mv(id, n) === n, `빗장 드래그 ${id} → ${n}`);
     QA.pump(4); QA.ok(G.L3.solved && G.L3.open && S.locks[2], '자물쇠 3 해제(실제 드래그)');
     QA.clickIt('pick_weight'); QA.pump(.6); QA.ok(S.inv.includes('weight'), '시계추 집기');
   },

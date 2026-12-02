@@ -5,7 +5,9 @@ function sideFace(name,rotY){const orient=G(cube);orient.rotation.y=rotY;const p
 const fFront=sideFace('front',0),fRight=sideFace('right',PI/2),fBack=sideFace('back',PI),fLeft=sideFace('left',-PI/2);
 const topOrient=G(cube);topOrient.rotation.x=-PI/2;const topLift=G(topOrient,0,0,FACE);const fTop=topLift;faces.top={orient:topOrient,g:topLift};
 function plateGeo(holes=[]){const sh=new THREE.Shape();rrectPath(sh,-.21,-.21,.42,.42,.012);holes.forEach(h=>sh.holes.push(h));const g=EXT(sh,.014,.0012,40);g.translate(0,0,-.014);return g;}
-function recess(parent,x,y,w,h,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),MAT.velvetIn);m.position.set(x,y,-.0135-d/2);m.receiveShadow=true;parent.add(m);return m;}
+const HID=new THREE.MeshBasicMaterial({visible:false});
+function recess(parent,x,y,w,h,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),MAT.velvetIn);m.position.set(x,y,-.0135-d/2);m.receiveShadow=true;parent.add(m);
+  const o=new THREE.Mesh(new THREE.BoxGeometry(w+.008,h+.008,d+.004),[MAT.iron,MAT.iron,MAT.iron,MAT.iron,HID,MAT.iron]);o.position.set(x,y,-.0135-(d+.004)/2);o.castShadow=true;parent.add(o);return m;}
 function corners(g,mat=MAT.brassB){for(const [x,y] of [[-.192,.192],[.192,.192],[-.192,-.192],[.192,-.192]])screw(g,x,y,.0025,.0055,mat);}
 { // 뼈대
   const B=MAT.brassD,beamV=rbox(.042,.5,.042,.008),beamH=rbox(.5,.042,.042,.008);
@@ -94,6 +96,7 @@ const RING_R=[[.058,.092],[.097,.131],[.136,.170]],PEG_STOP=[.105,.144,.183];
   const plate=M(plateGeo([hole]),MAT.iron,g);reg('plateRight',plate,{view:()=>cubeView('cubeRight'),label:'기계 상자 — 오른쪽 면',click(){}});corners(g);
   put(plaque(.12,.026,(c,W,H)=>{c.font=`bold ${H*.5}px serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('II · ORBIS',W/2,H/2);}),g,-.135,-.192,.002);
   const rc=M(new THREE.CylinderGeometry(.172,.172,.066,48,1,true),MAT.velvetIn,g,0,0,-.0465,false);rc.rotation.x=PI/2;M(new THREE.CircleGeometry(.172,48),MAT.velvet,g,0,0,-.079,false);
+  M(new THREE.CylinderGeometry(.176,.176,.07,48,1,true),MAT.iron,g,0,0,-.0485).rotation.x=PI/2;M(new THREE.CircleGeometry(.176,48),MAT.iron,g,0,0,-.0835,false).rotation.y=PI;
   const door=G(g,-.19,0,0);L2.door=door;const D=G(door,.19,0,0);
   M(lathe([[0,-.012],[.174,-.012],[.176,-.01],[.176,.002],[.172,.004],[0,.004]],96),MAT.brassD,D).rotation.x=PI/2;
   for(const y of [-.07,.07]){const h=M(cyl(.007,.007,.04,14),MAT.brassB,door,-.004,y,.004);}
@@ -162,7 +165,7 @@ const L3={pieces:[],solved:false,open:false,s:.058,x0:-.165,y0:.145};
       drag(ray){const p=rayLocal(ray,D,.02);if(!p)return;const v=clamp(this.c0+((dir==='h'?p.x:-p.y)-this.p0)/s,this.rg[0],this.rg[1]);
         if((v===this.rg[0]||v===this.rg[1])&&this.cur!==v&&v!==this.c0)SFX.tock();this.cur=v;l3Pos(pc,v);},
       dragEnd(){const n=Math.round(this.cur),a=this.cur;tween(.1,t=>l3Pos(pc,lerp(a,n,t)),E.out);l3Move(id,n);}});}
-  const hk=M(new THREE.TorusGeometry(.012,.003,8,20,PI*1.4),MAT.steel,g,0,.1,-.052,false);hk.rotation.z=-PI*.2-PI/2;M(cyl(.003,.003,.05,8),MAT.steel,g,0,.137,-.052,false);
+  const hk=M(new THREE.TorusGeometry(.012,.003,8,20,PI*1.4),MAT.steel,g,0,.1,-.052,false);hk.rotation.z=-PI*.2-PI/2;M(cyl(.003,.003,.075,8),MAT.steel,g,0,.148,-.052,false);
   const wt=makeItem('weight');wt.position.set(0,.0,-.052);g.add(wt);regPickup('weight',wt,'cubeLeft',()=>L3.open,.05);
 }
 function l3Pos(pc,v){const s=L3.s;if(pc.dir==='h')pc.obj.position.set(L3.x0+(v+pc.len/2)*s,L3.y0-(pc.r+.5)*s,0);else pc.obj.position.set(L3.x0+(pc.c+.5)*s,L3.y0-(v+pc.len/2)*s,0);}
@@ -210,7 +213,8 @@ function l4TryKey(){L4.busy=true;const ok=S.keyTeeth.every((v,i)=>v===KEY_TARGET
   SFX.slide();tween(.6,t=>kk.position.z=.16-.18*t,E.io,()=>{SFX.click();
     if(ok){removeItem('morphKey');after(.25,()=>{SFX.latch();tween(.8,t=>{kk.rotation.z=-t*PI/2;L4.plug.rotation.z=-t*PI/2;},E.io,()=>{
         L4.solved=true;L4.busy=false;toast('날이 자물쇠 속 핀들과 정확히 맞물렸다. 아래쪽 서랍이 밀려 나온다.');solveLock(3);
-        after(.5,()=>{SFX.wood();tween(1.1,t=>{L4.dr.position.z=t*.15;},E.back,()=>{L4.open=true;});});});});}
+        after(.5,()=>{SFX.wood();tween(1.1,t=>{L4.dr.position.z=t*.15;},E.back,()=>{L4.open=true;});
+          if(S.mode==='focus'&&S.view==='cubeBack')flyTo(VIEWS.cubeBackIn.pos,VIEWS.cubeBackIn.tgt,40,S.fast?.05:1.3);});});});}
     else{SFX.rattle();tween(.5,t=>{kk.rotation.z=Math.sin(t*PI*5)*.14*(1-t);},E.lin,()=>{
         toast('열쇠가 들어가긴 하지만 돌아가지 않는다. 날의 모양이 명판의 도안과 다르다. (인벤토리에서 열쇠를 살펴보며 날을 조절)');
         tween(.5,t=>kk.position.z=-.02+.18*t,E.io,()=>{L4.es.remove(kk);L4.busy=false;});});}});}
@@ -235,21 +239,31 @@ const L5={hasBall:false,hasHandle:false,solved:false,x:MAZE.start[0],y:MAZE.star
   const ball=M(sph(MAZE.ball,28),MAT.chrome,tray,L5.x,L5.y,MAZE.ball);ball.visible=false;L5.ball=ball;
   M(lathe([[.19,.0],[.19,.03],[.184,.044],[.16,.058],[.11,.07],[.05,.076],[0,.078]],72),P({color:0xffffff,roughness:.02,transparent:true,opacity:.05,envMapIntensity:.3,depthWrite:false}),g,0,0,.02,false).rotation.x=PI/2;
   // 구슬 투입구, 손잡이 꽂이
-  const inl=G(g,.196,0,.022);M(lathe([[.006,0],[.012,0],[.016,.012],[.014,.014],[.009,.004],[.006,.004]],24),MAT.brassB,inl).rotation.x=PI/2;
+  // 구슬 투입구: 테두리 위의 깔때기 → 유리 덮개를 뚫고 들어가는 경사관 → 미로 출발점 위
+  const iTop=V3(.207,0,.066),iBot=V3(.171,0,.031),iDir=iTop.clone().sub(iBot).normalize(),iLen=iTop.distanceTo(iBot),qY=new THREE.Quaternion().setFromUnitVectors(V3(0,1,0),iDir),qZ=new THREE.Quaternion().setFromUnitVectors(V3(0,0,1),iDir);
+  const tubeM=St({color:0xc9a155,metalness:1,roughness:.4,roughnessMap:TEX.brushed,envMapIntensity:.9,side:THREE.DoubleSide});
+  const tube=M(new THREE.CylinderGeometry(.0112,.0112,iLen,28,1,true),tubeM,g);tube.position.copy(iTop).add(iBot).multiplyScalar(.5);tube.quaternion.copy(qY);
+  const fun=M(lathe([[.0112,0],[.0125,.002],[.021,.016],[.0225,.017],[.0225,.019],[.0205,.019],[.0118,.004],[.0112,.004]],32),tubeM,g);fun.position.copy(iTop).addScaledVector(iDir,-.002);fun.quaternion.copy(qY);
+  for(const [k,r] of [[.5,.0128],[.02,.0128]]){const c=M(tor(r,.0022,10,32),MAT.brassB,g,0,0,0,false);c.position.copy(iBot).addScaledVector(iDir,iLen*k);c.quaternion.copy(qZ);}   // 덮개를 지나는 자리의 물림쇠, 관 끝 테
+  M(rbox(.012,.03,.022,.003,1),MAT.brass,g,.207,0,.04);                                                                                          // 깔때기 받침
+  L5.inlet={top:iTop.clone().addScaledVector(iDir,.012),bot:iBot.clone()};
   const sock=G(g,.172,-.172,.0);L5.sock=sock;M(lathe([[0,0],[.02,0],[.022,.004],[.016,.01],[.009,.012],[.009,.006],[0,.006]],28),MAT.brassB,sock).rotation.x=PI/2;M(rbox(.012,.012,.004,.001,1),MAT.black,sock,0,0,.0105,false);
   const hd=makeItem('handle');hd.rotation.x=PI/2;hd.position.z=.04;hd.visible=false;sock.add(hd);L5.handle=hd;
   hitProxy(g,cyl(.215,.215,.012,32),0,0,.05).rotation.x=PI/2;hitProxy(sock,sph(.035,8),0,0,.03);
   const it={view:()=>cubeView('cubeTop'),label:()=>L5.solved?'구슬 미로':(L5.hasBall&&L5.hasHandle)?'구슬 미로 (드래그하거나 방향키로 판을 기울인다)':'유리 덮개 아래의 원형 미로',
-    click(){if(L5.solved)return;if(!L5.hasBall&&!L5.hasHandle)toast('유리 덮개 아래 원형 미로가 있다. 한가운데에 구멍이 뚫려 있지만 굴릴 구슬이 없고, 판을 기울일 손잡이 꽂이도 비어 있다.');
-      else if(!L5.hasBall)toast('손잡이는 꽂았지만 미로 안에 굴릴 구슬이 없다. 가장자리에 작은 투입구가 있다.');
+    click(){if(L5.solved)return;if(!L5.hasBall&&!L5.hasHandle)toast('유리 덮개 아래 원형 미로가 있다. 한가운데에 구멍이 뚫려 있지만 굴릴 구슬이 없고, 판을 기울일 손잡이 꽂이도 비어 있다. 오른쪽 가장자리에는 덮개 안으로 이어지는 황동 깔때기가 있다.');
+      else if(!L5.hasBall)toast('손잡이는 꽂았지만 미로 안에 굴릴 구슬이 없다. 오른쪽 가장자리의 깔때기가 덮개 안쪽 출발점으로 이어져 있다.');
       else if(!L5.hasHandle)toast('구슬은 들어갔지만 판이 고정되어 기울일 수 없다. 모서리의 네모난 꽂이에 손잡이가 필요하다.');},
-    use(id){if(id==='ball'&&!L5.hasBall){removeItem('ball');L5.hasBall=true;ball.visible=true;SFX.place();SFX.ballHit(.3);ball.position.z=.05;tween(.5,t=>ball.position.z=lerp(.05,MAZE.ball,t),E.bounce);l5Ready();return true;}
+    use(id){if(id==='ball'&&!L5.hasBall){removeItem('ball');L5.hasBall=true;L5.busy=true;ball.visible=true;SFX.place();      // 깔때기에 떨어뜨리면 경사관을 타고 미로 안으로 굴러 들어간다
+        const a=L5.inlet.top,b=L5.inlet.bot,tz=-.008,d=S.fast?.01:1;ball.position.set(a.x,a.y,a.z+tz+.05);
+        tween(.28*d,t=>ball.position.z=a.z+tz+.05*(1-t),E.in,()=>{SFX.ballHit(.3);tween(.4*d,t=>ball.position.set(lerp(a.x,b.x,t),0,lerp(a.z,b.z,t)+tz),E.in,()=>{
+          tween(.2*d,t=>ball.position.set(lerp(b.x,L5.x,t),0,lerp(b.z+tz,MAZE.ball,t)),E.in,()=>{SFX.ballHit(.35);L5.busy=false;ball.position.set(L5.x,L5.y,MAZE.ball);l5Ready();});});});return true;}
       if(id==='handle'&&!L5.hasHandle){removeItem('handle');L5.hasHandle=true;hd.visible=true;SFX.latch();tween(.35,t=>hd.position.z=lerp(.08,.04,t),E.out);l5Ready();return true;}
-      if(id==='capsule'){toast('캡슐째로는 투입구에 들어가지 않는다. 캡슐을 살펴보고 열어야 한다.');return true;}return false;},
+      if(id==='capsule'){toast('캡슐째로는 깔때기에 들어가지 않는다. 캡슐을 살펴보고 열어야 한다.');return true;}return false;},
     dragStart(){L5.dragging=true;},drag(ray,ev,dx,dy){if(!l5Active())return;L5.tx=clamp(dx*.0011,-.12,.12);L5.ty=clamp(-dy*.0011,-.12,.12);},dragEnd(){L5.dragging=false;L5.tx=L5.ty=0;}};
   reg('top',g,it);IT.plateTop=it;
 }
-const l5Active=()=>L5.hasBall&&L5.hasHandle&&!L5.solved;
+const l5Active=()=>L5.hasBall&&L5.hasHandle&&!L5.solved&&!L5.busy;
 function l5Ready(){progress('top');if(l5Active())toast('준비가 끝났다. 윗면을 드래그하거나 방향키(WASD)로 판을 기울여 구슬을 한가운데 구멍까지 굴리자.');}
 function l5Step(dt){ // 구슬 물리: 경사 가속 + 구름 저항 + 벽 충돌(원-캡슐)
   const A=7.0,rb=MAZE.ball,lim=MAZE.Ro-rb,minD=rb+MAZE.wall,e=.32;const n=Math.max(1,Math.ceil(dt/(1/300))),h=dt/n;let hit=0;
@@ -279,9 +293,15 @@ function l5Solve(){L5.solved=true;L5.tx=L5.ty=0;if(rollGain)rollGain.gain.value=
 /* ═════════ 피날레 — 큐브가 꽃처럼 열리고 심장이 솟는다 ═════════ */
 const coreG=G(cube,0,-.2,0);coreG.visible=false;
 {
-  M(lathe([[0,0],[.1,0],[.11,.01],[.08,.03],[.035,.05],[.03,.13],[.05,.15],[.06,.16],[0,.16]],48),MAT.brassB,coreG);
+  M(lathe([[0,0],[.1,0],[.11,.01],[.08,.03],[.035,.05],[.03,.13],[.05,.15],[.06,.16],[.05,.168],[.03,.158],[0,.156]],48),MAT.brassB,coreG);
+  // 받침을 바닥에서 밀어 올리는 승강 기둥 (올라오기 전에는 받침 탁자 속에 들어가 있다)
+  M(cyl(.019,.019,.24,24),MAT.steel,coreG,0,-.12,0);for(let k=0;k<9;k++)M(tor(.0195,.0022,8,28),MAT.brassD,coreG,0,-.012-k*.022,0,false).rotation.x=PI/2;
+  M(lathe([[.021,0],[.062,0],[.07,.006],[.066,.014],[.04,.02],[.03,.036],[.021,.036]],40),MAT.brass,cube,0,-.209,0);for(let k=0;k<6;k++){const a=k/6*TAU;screw(cube,Math.cos(a)*.055,-.2015,Math.sin(a)*.055,.004).rotation.x=-PI/2;}
+  // 구슬을 붙잡는 황동 테와 꼭대기의 열쇠 꽂이
+  for(const ry of [0,PI/2]){const r=M(tor(.0462,.0026,10,56),MAT.brassB,coreG,0,.195,0,false);r.rotation.y=ry;}M(tor(.0462,.003,10,56),MAT.brassB,coreG,0,.195,0,false).rotation.x=PI/2;
+  const sock=G(coreG,0,.236,0);coreG.userData.sock=sock;M(lathe([[0,0],[.016,0],[.018,.004],[.013,.01],[.0115,.02],[.008,.021],[.008,.012],[0,.012]],28),MAT.brassB,sock);for(let k=0;k<4;k++){const a=k/4*TAU;M(sph(.0028,8),MAT.steel,sock,Math.cos(a)*.0125,.012,Math.sin(a)*.0125,false);}
   const orb=M(sph(.045,40),P({color:0xffc060,emissive:0xff9a30,emissiveIntensity:1.4,roughness:.1,transparent:true,opacity:.55,clearcoat:1,depthWrite:false}),coreG,0,.195,0,false);
-  const mk=makeItem('masterKey');mk.position.set(0,.335,0);mk.scale.setScalar(1.3);coreG.add(mk);coreG.userData.mk=mk;
+  const mk=makeItem('masterKey');mk.position.set(0,.349,0);mk.scale.setScalar(1.3);coreG.add(mk);coreG.userData.mk=mk;
   coreG.userData.light=new THREE.PointLight(0xffb050,0,2.5,1.5);coreG.userData.light.position.y=.25;coreG.add(coreG.userData.light);
   regPickup('masterKey',mk,'cubeCore',()=>S.flags.coreOpen,.07);
 }
@@ -289,5 +309,5 @@ function finale(){if(S.flags.finale)return;S.flags.finale=true;coreG.visible=tru
   if(S.mode==='inspect')closeInspect();if(S.mode==='focus'||S.mode==='explore')enterFocus('cubeCore');
   tween(1.6,t=>{topLift.position.z=FACE+t*.24;},E.io,()=>SFX.clunk());
   after(1.2,()=>{SFX.whirr();tween(2.2,t=>{for(const n of ['front','right','back','left'])faces[n].pivot.rotation.x=t*52*DEG;},E.io,()=>SFX.thud());});
-  after(2.6,()=>{tween(2.4,t=>{coreG.position.y=-.2+t*.19;coreG.userData.light.intensity=t*3;},E.out,()=>{S.flags.coreOpen=true;SFX.chime();toast('상자의 심장에서 태엽 열쇠가 떠올랐다.');progress('core');});});}
+  after(2.6,()=>{tween(2.4,t=>{coreG.position.y=-.2+t*.19;coreG.userData.light.intensity=t*3;},E.out,()=>{S.flags.coreOpen=true;SFX.chime();toast('승강 기둥이 받침을 밀어 올리자, 구슬 꼭대기에 꽂힌 태엽 열쇠가 모습을 드러냈다.');progress('core');});});}
 function cubeView(v){return S.flags.finale?'cubeCore':v;}

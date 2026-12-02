@@ -208,6 +208,7 @@ function startClock(){clockS.running=true;clockS.om=.5;toast('추의 무게가 �
   const h0=clockS.hh.rotation.z,m0=clockS.mh.rotation.z;
   tween(4.2,t=>{clockS.mh.rotation.z=lerp(m0,-TAU*2,t);clockS.hh.rotation.z=lerp(h0,-TAU,t);},E.io,()=>{
     SFX.bell(0);SFX.bell(1.1);SFX.bell(2.2);after(2.6,()=>{SFX.latch();SFX.wood();tween(1.0,t=>{clockS.drawer=t;clockS.drawerG.position.z=t*.2;},E.back);
+      if(S.mode==='focus'&&S.view==='clock')flyTo(VIEWS.clockIn.pos,VIEWS.clockIn.tgt,46,S.fast?.05:1.3);   // 서랍 안을 내려다보는 시점으로
       toast('종이 울리고, 시계 밑단에서 서랍이 밀려 나왔다.');S.flags.clockDone=true;progress('clockDone');});});}
 
 /* ───────────────────────── 책장 (북쪽 벽) + 미닫이 상자 ───────────────────────── */

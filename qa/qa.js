@@ -86,7 +86,7 @@ export const steps = {
     S.selected = null; QA.clickIt('clockDoor', .185, 0, 0); QA.pump(1.3); QA.ok(G.clockS.doorOpen, '유리문 열기');
     QA.clickIt('clockHook'); QA.ok(!G.clockS.weightOn, '추 없이 갈고리 클릭 → 변화 없음');
     QA.sel('weight'); QA.clickIt('clockHook'); QA.pump(12); QA.ok(G.clockS.weightOn && G.clockS.running && S.flags.clockDone, '추 걸기 → 시계 작동 → 서랍');
-    QA.ok(Math.abs(G.clockS.th) < .3 && Math.abs(G.clockS.om) > .05, '진자 물리 진동 중');
+    QA.ok(Math.abs(G.clockS.th) < .3 && Math.abs(G.clockS.om) > .05, '진자 물리 진동 중'); QA.ok(G.camera.position.y < 1.1 && G.camera.position.x > 1.8, '서랍이 열리면 서랍 안을 내려다보는 시점으로 이동');
     QA.clickIt('pick_keyShaft'); QA.pump(.6); QA.ok(S.inv.includes('keyShaft'), '열쇠 몸통 집기');
   },
   key() {
@@ -108,7 +108,7 @@ export const steps = {
   keyTurn(wrongFirst) {
     if (wrongFirst) { const i = 1; const save = S.keyTeeth[i]; S.keyTeeth[i] = (save + 1) % 4; QA.sel('morphKey'); QA.clickIt('keyhole'); QA.pump(3); QA.ok(!G.L4.solved && S.inv.includes('morphKey'), '틀린 모양의 열쇠는 돌아가지 않고 되돌아옴'); S.keyTeeth[i] = save; S.selected = null; }
     QA.clickIt('keyPlaque'); QA.pump(.2);
-    QA.sel('morphKey'); if (S.selected !== 'morphKey') QA.sel('morphKey'); QA.clickIt('keyhole'); QA.pump(5); QA.ok(G.L4.solved && G.L4.open && S.locks[3], '자물쇠 4 해제');
+    QA.sel('morphKey'); if (S.selected !== 'morphKey') QA.sel('morphKey'); QA.clickIt('keyhole'); QA.pump(5); QA.ok(G.L4.solved && G.L4.open && S.locks[3], '자물쇠 4 해제'); QA.ok(G.camera.position.y > 1.4 && G.camera.position.z > -1, '서랍이 나오면 서랍 안을 내려다보는 시점으로 이동');
     QA.clickIt('pick_handle'); QA.pump(.6); QA.ok(S.inv.includes('handle'), '짐벌 손잡이 집기');
   },
   top() {

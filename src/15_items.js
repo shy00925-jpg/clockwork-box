@@ -20,10 +20,15 @@ const ITEMS={
   gearM:{name:'중간 톱니바퀴',desc:'이가 20개인 구리 톱니바퀴. 상자의 고리 문 뒤에 숨겨져 있었다.',make:()=>gearMesh(.05,20,.012,MAT.copper,5)},
   gearL:{name:'큰 톱니바퀴',desc:'이가 28개인 묵직한 황동 톱니바퀴. 서랍 속에 있었다.',make:()=>gearMesh(.07,28,.012,MAT.brass,6)},
   capsule:{name:'황동 캡슐',desc:'가운데에 이음매가 있는 캡슐. 흔들면 안에서 무언가 굴러다닌다. 뚜껑을 클릭해 돌려 열어 보자.',make(){const g=new THREE.Group();
-      const prof=[[0,0],[.008,.001],[.014,.006],[.016,.014],[.016,.03],[.0165,.031],[.0165,.034],[0,.034]];
-      M(lathe(prof,36),MAT.brass,g,0,-.034,0);const cap=G(g,0,0,0);const cm=M(lathe(prof,36),MAT.brassB,cap,0,.034,0);cm.rotation.x=PI;
+      // 바깥 껍데기(이음매 테두리까지)와 안쪽 벽을 따로 만들어, 열면 속이 빈 컵 두 개로 보인다
+      const outer=[[0,0],[.008,.001],[.014,.006],[.016,.014],[.016,.03],[.0165,.031],[.0165,.034],[.0146,.034]],inner=[[.0146,.034],[.0146,.015],[.0128,.008],[.0075,.0035],[0,.0028]];
+      const lining=P({color:0x3a2a14,metalness:.6,roughness:.55,envMapIntensity:.35});
+      M(lathe(outer,40),MAT.brass,g,0,-.034,0);M(lathe(inner,40),lining,g,0,-.034,0,false);
+      M(lathe([[.0146,0],[.0152,0],[.0152,.0035],[.0146,.0035]],40),MAT.brassB,g,0,-.0005,0,false);                      // 뚜껑이 물리는 안쪽 턱
+      for(let k=0;k<3;k++)M(tor(.0163,.0005,6,40),MAT.brassD,g,0,-.008-k*.004,0,false).rotation.x=PI/2;                  // 나사산
+      const cap=G(g,0,0,0);const cm=M(lathe(outer,40),MAT.brassB,cap,0,.034,0);cm.rotation.x=PI;const ci=M(lathe(inner,40),lining,cap,0,.034,0,false);ci.rotation.x=PI;
       for(let i=0;i<12;i++){const a=i/12*TAU;M(rbox(.0015,.008,.002,.0004,1),MAT.brassD,cap,Math.cos(a)*.0166,.006,Math.sin(a)*.0166,false).rotation.y=-a;}
-      const b=M(sph(.0105,24),MAT.chrome,g,0,-.016,0);g.userData.cap=cap;g.userData.ball=b;cm.userData.part='cap';cap.children.forEach(c=>c.userData.part='cap');return g;}},
+      const b=M(sph(.0105,32),MAT.chrome,g,0,-.0207,0);g.userData.cap=cap;g.userData.ball=b;cm.userData.part='cap';cap.children.forEach(c=>c.userData.part='cap');return g;}},
   ball:{name:'강철 구슬',desc:'거울처럼 닦인 강철 구슬. 어딘가를 굴러가도록 만들어진 것 같다.',make:()=>{const g=new THREE.Group();M(sph(.0105,40),MAT.chrome,g);return g;}},
   weight:{name:'시계추',desc:'황동으로 깎은 묵직한 추. 꼭대기에 사슬에 거는 고리가 달려 있다.',make(){const g=new THREE.Group();M(weightGeo(),MAT.brassB,g,0,-.09,0);M(tor(.009,.0025,8,20),MAT.brassB,g,0,.09,0);return g;}},
   keyShaft:{name:'열쇠 몸통',desc:'날 네 개가 미끄러져 드나드는 기묘한 열쇠 몸통. 손잡이가 없어 이대로는 돌릴 수 없다.',make:keyShaftModel},

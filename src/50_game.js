@@ -5,7 +5,7 @@ const VIEWS={
   cubeTop:{pos:[0,CY+1.12,.52],tgt:[0,CY+.2,-.02]},cubeCore:{pos:[0,CY+.46,1.5],tgt:[0,CY+.16,0]},
   desk:{pos:[-1.3,1.72,-.3],tgt:[-2.2,.8,-.3]},blueprint:{pos:[-1.72,1.66,-.3],tgt:[-2.97,1.66,-.3]},
   clock:{pos:[.34,1.2,-1.3],tgt:[2.74,.9,-1.3]},shelf:{pos:[-1.15,1.36,-1.98],tgt:[-1.15,1.09,-2.78]},
-  chart:{pos:[1.15,1.72,-1.85],tgt:[1.15,1.72,-2.97]},shelfIn:{pos:[-1.2,1.6,-2.36],tgt:[-1.17,1.045,-2.775]},door:{pos:[0,1.3,1.7],tgt:[0,1.14,2.97]}};
+  chart:{pos:[1.15,1.72,-1.85],tgt:[1.15,1.72,-2.97]},shelfIn:{pos:[-1.2,1.6,-2.36],tgt:[-1.17,1.045,-2.775]},clockIn:{pos:[1.93,1.02,-1.3],tgt:[2.5,.22,-1.32]},cubeBackIn:{pos:[0,CY+.56,-.74],tgt:[0,CY-.17,-.31]},door:{pos:[0,1.3,1.7],tgt:[0,1.14,2.97]}};
 const ORBIT=['cubeFront','cubeRight','cubeBack','cubeLeft'];
 const player={x:.9,z:2.15,yaw:.32,pitch:-.12,walk:0,step:0};
 const cam={tgt:V3(0,CY,0),fly:null,lastSide:'cubeFront',fovBase:62};
@@ -29,7 +29,7 @@ function flyTo(pos,tgt,fov,dur,done){const p0=camera.position.clone(),t0=cam.tgt
     cam.tgt.lerpVectors(t0,t1,t);camera.lookAt(cam.tgt);setFov(lerp(f0,fov,t));},E.io,()=>{cam.fly=null;done&&done();});}
 function enterFocus(v){if(!VIEWS[v])return;if(S.mode==='explore'){_d.set(0,0,-1).applyQuaternion(camera.quaternion);cam.tgt.copy(camera.position).addScaledVector(_d,1.5);}
   if(isLocked())document.exitPointerLock();S.mode='focus';S.view=v;if(ORBIT.includes(v))cam.lastSide=v;L5.tx=L5.ty=L5.kx=L5.ky=0;
-  const vv=v==='shelf'&&boxS.target>.5?VIEWS.shelfIn:VIEWS[v];flyTo(vv.pos,vv.tgt,v.startsWith('cube')?40:46,S.fast?.05:.95);syncUI();}
+  const vv=v==='shelf'&&boxS.target>.5?VIEWS.shelfIn:v==='clock'&&S.flags.clockDone?VIEWS.clockIn:v==='cubeBack'&&L4.open&&!S.flags.got_handle?VIEWS.cubeBackIn:VIEWS[v];flyTo(vv.pos,vv.tgt,v.startsWith('cube')?40:46,S.fast?.05:.95);syncUI();}
 function exitFocus(){if(S.mode!=='focus')return;S.mode='explore';S.view=null;L5.tx=L5.ty=L5.kx=L5.ky=0;
   const p=[player.x,1.6,player.z],cp=Math.cos(player.pitch);const t=[p[0]-Math.sin(player.yaw)*cp*1.5,p[1]+Math.sin(player.pitch)*1.5,p[2]-Math.cos(player.yaw)*cp*1.5];
   flyTo(p,t,62,S.fast?.05:.8);syncUI();lockMouse();}
@@ -83,7 +83,8 @@ function openCapsule(){if(!S.inv.includes('capsule')||ins.busy)return;ins.busy=t
     toast('캡슐이 둘로 갈라지며 안에서 「강철 구슬」이 굴러 나왔다.');if(S.mode==='inspect')openInspect('ball');};
   if(S.fast||S.mode!=='inspect'||!ins.model.userData.cap){done();return;}
   const cap=ins.model.userData.cap;for(let i=0;i<6;i++)after(i*.14,()=>SFX.ratchet());
-  tween(.95,t=>{cap.rotation.y=t*TAU*1.5;cap.position.y=t*.012;},E.io,()=>{SFX.click();tween(.6,t=>{cap.position.y=.012+t*.03;cap.position.x=t*.03;cap.rotation.z=-t*.9;ins.model.userData.ball.position.y=-.016+t*.03;},E.out,()=>after(.35,done));});}
+  tween(.95,t=>{cap.rotation.y=t*TAU*1.5;cap.position.y=t*.012;},E.io,()=>{SFX.click();tween(.8,t=>{cap.position.y=.012+t*.022;cap.position.x=t*.05;cap.rotation.z=-t*1.5;},E.io,()=>{       // 뚜껑을 옆으로 젖혀 속의 구슬을 드러낸 뒤
+      after(.45,()=>{SFX.ballHit(.25);tween(.55,t=>{ins.model.userData.ball.position.y=-.0207+t*.04;},E.out,()=>after(.3,done));});});});}
 function inspectClick(x,y){const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1),iCam);
   const h=rc.intersectObject(ins.obj,true)[0];if(!h)return;const o=h.object;
   if(o.userData.tooth!==undefined){keyToothClick(o.userData.tooth,o.parent);return;}
@@ -109,7 +110,7 @@ const HINTS={
   takeHandle:{view:'cubeBack',h:['뒷면 아래쪽에서 서랍이 밀려 나왔다.','서랍 안 벨벳 위에 손잡이처럼 생긴 것이 놓여 있다.','뒷면 서랍 속의 짐벌 손잡이를 클릭해 집자.']},
   topSetup:{view:'cubeTop',h:['남은 것은 상자의 윗면이다. (상자를 보는 중에 ▲ 윗면 버튼)','유리 덮개 아래의 미로에는 굴릴 구슬과, 판을 기울일 손잡이가 필요하다.','윗면에서 강철 구슬을 고르고 미로를 클릭해 넣고, 짐벌 손잡이도 같은 식으로 꽂자. (구슬은 캡슐을 살펴보기에서 열어야 나온다)']},
   maze:{view:'cubeTop',h:['윗면을 누른 채 끌면 그 방향으로 판이 기울고 구슬이 굴러간다. 방향키/WASD로도 기울일 수 있다.','벽마다 틈은 하나뿐이고 막다른 칸막이도 있다. 바깥 길에서는 아래쪽으로 돌아 왼쪽 틈으로, 둘째 길에서는 위쪽으로 돌아 오른쪽 틈으로 가야 한다.','바깥 길: 아래로 반 바퀴 돌아 왼쪽(9시) 틈 → 둘째 길: 위로 돌아 오른쪽(3시 조금 위) 틈 → 셋째 길: 아래로 돌아 왼쪽 아래(8시) 틈 → 가운데 구멍. 살살 기울이면 쉽다.']},
-  takeMaster:{view:'cubeCore',h:['상자가 열렸다. 한가운데를 보자.','빛나는 구슬 위에 태엽 열쇠가 떠 있다.','상자 한가운데에 떠 있는 태엽 열쇠를 클릭해 집자.']},
+  takeMaster:{view:'cubeCore',h:['상자가 열렸다. 한가운데를 보자.','솟아오른 받침 위, 빛나는 구슬 꼭대기의 꽂이에 태엽 열쇠가 꽂혀 있다.','상자 한가운데 받침에 꽂힌 태엽 열쇠를 클릭해 집자.']},
   door:{view:'door',h:['이제 이 방을 나갈 차례다.','남쪽 벽의 문에는 네모난 태엽 구멍이 달린 자물쇠가 있다.','문에 다가가, 태엽 열쇠를 고른 채 문의 자물쇠를 클릭하자.']}};
 const got=id=>!!S.flags['got_'+id];
 function chainA(){if(!S.locks[1])return 'rings';if(!got('gearM'))return 'takeGearM';if(!S.locks[0]){if(!got('gearS'))return 'findGearS';if(!got('gearL'))return 'findGearL';return 'gears';}
@@ -244,7 +245,7 @@ function update(dt){
   // 미로 조작(키보드)
   if(S.mode==='focus'&&S.view==='cubeTop'){L5.kx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0);L5.ky=(keys.w||keys.ArrowUp?1:0)-(keys.s||keys.ArrowDown?1:0);if(L5.kx||L5.ky){L5.kx*=1.2;L5.ky*=1.2;}}else L5.kx=L5.ky=0;
   l5Update(dt);
-  if(coreG.visible){coreG.userData.mk.rotation.y+=dt*.9;coreG.userData.mk.position.y=.335+Math.sin(S.time*1.6)*.006;}
+  if(coreG.visible){coreG.userData.mk.rotation.y+=dt*.9;coreG.userData.sock.rotation.y=coreG.userData.mk.rotation.y;}
   // 자동 힌트: 2분간 진전이 없으면 단계별로 공개
   if(S.started&&!S.ended&&S.mode!=='title'){const idle=S.time-S.lastProgress;
     if(idle>120&&S.time-hint.autoAt>75&&(hint.task!==currentTask()||hint.level<3)&&$('hintPanel').classList.contains('hidden'))revealHint(true);

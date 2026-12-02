@@ -5,7 +5,7 @@ const cv = document.getElementById('c');
 export const QA = {
   log: [],
   pump(s) { for (let i = 0; i < Math.ceil(s * 60); i++) G.update(1 / 60); G.render(); },
-  ev(type, x, y) { cv.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerId: 1, bubbles: true })); },
+  ev(type, x, y) { cv.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerId: 1, pointerType: 'mouse', bubbles: true })); },
   click(x, y) { this.ev('pointerdown', x, y); this.ev('pointerup', x, y); this.pump(.15); },
   drag(pts, hold) { this.ev('pointerdown', ...pts[0]); for (const p of pts.slice(1)) { this.ev('pointermove', ...p); if (hold) this.pump(hold); } this.ev('pointerup', ...pts[pts.length - 1]); this.pump(.4); },
   proj(o, x = 0, y = 0, z = 0) { G.render(); const V = o.position.constructor; const p = o.localToWorld(new V(x, y, z)).project(G.camera); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; },
@@ -129,7 +129,7 @@ export const steps = {
     QA.clickIt('pick_masterKey'); QA.pump(.6); QA.ok(S.inv.includes('masterKey'), '태엽 열쇠 집기');
     QA.face(2.31, -.15); QA.clickIt('doorLock'); QA.pump(1.3); QA.ok(S.view === 'door', '문 접근');
     QA.clickIt('doorLock'); QA.ok(!S.ended, '열쇠를 고르지 않고 자물쇠 클릭 → 변화 없음');
-    QA.sel('masterKey'); QA.clickIt('doorLock'); QA.pump(10); QA.ok(S.flags.escaped && !document.getElementById('ending').classList.contains('hidden'), '탈출 엔딩');
+    QA.sel('masterKey'); QA.clickIt('doorLock'); QA.pump(5); QA.ok(G.doorS.out.visible && Math.abs(G.doorS.leaf.rotation.y) > 1, '문이 열리고 바깥 풍경이 보임'); QA.pump(8); QA.ok(G.camera.position.z > 4.5, '문밖으로 걸어 나감: z=' + G.camera.position.z.toFixed(2)); QA.ok(S.flags.escaped && !document.getElementById('ending').classList.contains('hidden'), '탈출 엔딩');
   },
 };
 steps.hints = function () {
@@ -141,6 +141,22 @@ steps.hints = function () {
   QA.face(.953, -.25); QA.clickIt('deskTop'); QA.pump(1.3); QA.clickIt('pick_gearS'); QA.pump(.6); QA.ok(!hb.classList.contains('pulse'), '진전 시 힌트 알림 해제');
   hb.click(); const t1 = document.querySelector('#hintList .h').textContent; QA.ok(G.hint.task === 'rings' && G.hint.level >= 1, '현재 진행 단계에 맞는 힌트: ' + G.hint.task); document.getElementById('btnHintClose').click();
   QA.exit(); QA.face(.32, -.12); QA.clickIt('plateFront'); QA.pump(1.3); document.getElementById('btnL').click(); QA.pump(1.3); hb.click(); QA.ok(G.hint.task === 'slide', '보고 있는 면에 맞춰 힌트 전환: ' + G.hint.task); document.getElementById('btnHintClose').click();
+};
+steps.touch = function () {
+  if (!S.started) document.getElementById('btnStart').click(); QA.pump(1.5);
+  const tev = (el, type, x, y, id) => el.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerId: id, pointerType: 'touch', bubbles: true }));
+  QA.ok(!document.getElementById('btnLock'), '자유 커서 버튼 제거됨'); QA.ok(document.getElementById('joy').classList.contains('hidden'), '마우스 환경에서는 스틱 숨김');
+  tev(cv, 'pointerdown', 6, 200, 7); tev(cv, 'pointerup', 6, 200, 7); QA.pump(.1); QA.exit();
+  const j = document.getElementById('joy'); QA.ok(S.touch && !j.classList.contains('hidden'), '터치 감지 → 가상 스틱 표시');
+  const r = j.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, x0 = G.player.x, z0 = G.player.z;
+  tev(j, 'pointerdown', cx, cy, 9); tev(j, 'pointermove', cx, cy - 60, 9); QA.pump(1); const d = Math.hypot(G.player.x - x0, G.player.z - z0); QA.ok(d > .8, '스틱 위로 → 전진: ' + d.toFixed(2) + 'm');
+  // 스틱을 누른 채 다른 손가락으로 시점 회전 (멀티터치)
+  const y0 = G.player.yaw; tev(cv, 'pointerdown', 500, 300, 11); tev(cv, 'pointermove', 560, 300, 11); tev(cv, 'pointermove', 640, 305, 11); tev(cv, 'pointerup', 640, 305, 11); QA.pump(.2); QA.ok(Math.abs(G.player.yaw - y0) > .2, '스틱 + 다른 손가락으로 시점 회전');
+  tev(j, 'pointerup', cx, cy - 60, 9); const x1 = G.player.x, z1 = G.player.z; QA.pump(.5); QA.ok(Math.hypot(G.player.x - x1, G.player.z - z1) < 1e-6, '스틱을 놓으면 정지');
+  G.player.x = .9; G.player.z = 2.15; G.player.yaw = .32; G.player.pitch = -.12; QA.pump(.2);
+  // 탭으로 접근 + 두 번째 손가락은 탭으로 처리하지 않음
+  const p = QA.at('plateFront'); tev(cv, 'pointerdown', p[0], p[1], 21); tev(cv, 'pointerup', p[0], p[1], 21); QA.pump(1.3); QA.ok(S.view === 'cubeFront', '탭으로 큐브 접근'); QA.ok(document.getElementById('joy').classList.contains('hidden'), '확대 화면에서는 스틱 숨김');
+  QA.exit();
 };
 export function run(names) { QA.log = []; for (const n of names) { try { steps[n](); } catch (e) { QA.log.push('FAIL [' + n + '] 예외: ' + e.message + ' @ ' + (e.stack || '').split('\n')[1]); break; } } return QA.log; }
 export function runAll() { const log = run(['start', 'rings', 'desk', 'gears', 'capsule', 'slide', 'clock', 'key']); steps.keyTurn(true); steps.top(); steps.end(); return { pass: !QA.log.some(l => l.startsWith('FAIL')), fails: QA.log.filter(l => l.startsWith('FAIL')), count: QA.log.length, log: QA.log }; }

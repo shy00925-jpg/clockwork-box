@@ -59,7 +59,7 @@ const gradePass=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},w
    c.rgb=mix(c.rgb,c.rgb*vec3(1.04,1.0,.93),.6);c.rgb=mix(c.rgb,vec3(1.0,.98,.93),white);gl_FragColor=c;}`});
 composer.addPass(gradePass);
 function resize(){const w=Math.max(2,innerWidth),h=Math.max(2,innerHeight);renderer.setSize(w,h,false);composer.setSize(w,h);
-  camera.aspect=w/h;camera.updateProjectionMatrix();iCam.aspect=w/h;iCam.updateProjectionMatrix();}
+  camera.aspect=w/h;if(typeof cam!=='undefined')setFov(cam.fovBase);else camera.updateProjectionMatrix();iCam.aspect=w/h;iCam.fov=w<h?52:36;iCam.updateProjectionMatrix();}
 addEventListener('resize',resize);
 
 /* ───────────────────────── 트윈 / 타이머 ───────────────────────── */

@@ -20,12 +20,16 @@ const obstacles=[]; // {x0,x1,z0,z1} 또는 {cx,cz,r}
   for(const z of [-2,0,2]){const b=M(rbox(6,.16,.2,.015),MAT.ebony,room,0,3.13,z,false);b.receiveShadow=false;}
   const wallMat=St({map:TEX.wall,roughness:.92,envMapIntensity:.06});
   const wains=P({map:TEX.walnut,roughness:.55,clearcoat:.2,envMapIntensity:.18,color:0x8a7260});
-  for(let i=0;i<4;i++){const g=G(room);g.rotation.y=i*PI/2;
-    const w=M(new THREE.PlaneGeometry(6,3.2),wallMat,g,0,1.6,-3,false);
-    M(rbox(6,1.0,.03,.004,1),wains,g,0,.5,-2.985,false);
-    M(rbox(6,.06,.07,.02),MAT.ebony,g,0,1.02,-2.97,false);M(rbox(6,.14,.05,.012),MAT.ebony,g,0,.07,-2.975,false);
+  for(let i=0;i<4;i++){const g=G(room);g.rotation.y=i*PI/2;const door=i===2;   // i=2: 남쪽 벽 — 문 자리를 뚫어 둔다
+    if(door){const sh=new THREE.Shape();sh.moveTo(-3,0);sh.lineTo(3,0);sh.lineTo(3,3.2);sh.lineTo(-3,3.2);sh.closePath();
+      const h=new THREE.Path();h.moveTo(-.56,0);h.lineTo(-.56,2.26);h.lineTo(.56,2.26);h.lineTo(.56,0);h.closePath();sh.holes.push(h);
+      const ge=new THREE.ShapeGeometry(sh),uv=ge.attributes.uv,ps=ge.attributes.position;for(let k=0;k<uv.count;k++)uv.setXY(k,(ps.getX(k)+3)/6,ps.getY(k)/3.2);
+      M(ge,wallMat,g,0,0,-3,false);}
+    else M(new THREE.PlaneGeometry(6,3.2),wallMat,g,0,1.6,-3,false);
+    for(const [cx,w] of (door?[[-1.8,2.4],[1.8,2.4]]:[[0,6]])){
+      M(rbox(w,1.0,.03,.004,1),wains,g,cx,.5,-2.985,false);M(rbox(w,.06,.07,.02),MAT.ebony,g,cx,1.02,-2.97,false);M(rbox(w,.14,.05,.012),MAT.ebony,g,cx,.07,-2.975,false);}
     M(rbox(6,.12,.12,.03),MAT.ebony,g,0,3.14,-2.95,false);
-    for(let k=0;k<8;k++){const p=M(rbox(.56,.66,.02,.012),wains,g,-2.625+k*.75,.54,-2.965,false);}
+    for(let k=0;k<8;k++){if(door&&(k===3||k===4))continue;M(rbox(.56,.66,.02,.012),wains,g,-2.625+k*.75,.54,-2.965,false);}
   }
   // 창 (동쪽 벽) + 달빛
   const win=G(room,2.985,1.8,1.25);win.rotation.y=-PI/2;
@@ -118,21 +122,33 @@ const desk=G(scene,-2.55,0,-.3);const deskS={open:0,target:0};
   const gl=gearMesh(GEAR.gearL.r,GEAR.gearL.N,.012,MAT.brass,6);gl.position.set(-.02,-.034,.05);gl.rotation.set(-PI/2,0,.2);dr.add(gl);
   regPickup('gearL',gl,'desk',()=>deskS.open>.55,.07);
   obstacles.push({x0:-3.2,x1:-2.0,z0:-1.25,z1:.65});
-  // 조립 도면 (벽)
+  // 벽 그림: 달밤의 시계탑 (장식)
   const bp=G(scene,-2.972,1.66,-.3);bp.rotation.y=PI/2;
   M(rbox(1.0,.7,.03,.008),MAT.ebony,bp,0,0,0);M(rbox(.94,.64,.012,.004),MAT.brass,bp,0,0,.012,false);
-  const bpt=canvasTex(1024,680,(g,w,h)=>{g.fillStyle='#143a5c';g.fillRect(0,0,w,h);g.strokeStyle='rgba(180,215,255,.12)';g.lineWidth=1;
-    for(let x=0;x<w;x+=34){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}for(let y=0;y<h;y+=34){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
-    const sc=1750,ox=w*.5+20,oy=h*.5+10;const X=x=>ox+x*sc,Y=y=>oy-y*sc;g.strokeStyle='#e8f2ff';g.fillStyle='#e8f2ff';g.lineWidth=2.2;
-    const gr=(p,r,N,dash)=>{g.setLineDash(dash?[7,6]:[]);g.beginPath();const m=2*r/N;for(let i=0;i<=N*4;i++){const a=i/(N*4)*TAU,R=(r+(((i%4)<2)?.9*m:-1.1*m))*sc;const x=X(p[0])+Math.cos(a)*R,y=Y(p[1])+Math.sin(a)*R;i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
-      g.setLineDash([]);g.beginPath();g.arc(X(p[0]),Y(p[1]),5,0,TAU);g.fill();g.setLineDash([4,5]);g.beginPath();g.arc(X(p[0]),Y(p[1]),r*sc,0,TAU);g.globalAlpha=.4;g.stroke();g.globalAlpha=1;g.setLineDash([]);};
-    gr(GP[0],GFIX_R,GFIX_N,false);gr(GP[4],GFIX_R,GFIX_N,false);gr(GP[1],GEAR.gearM.r,GEAR.gearM.N,true);gr(GP[2],GEAR.gearL.r,GEAR.gearL.N,true);gr(GP[3],GEAR.gearS.r,GEAR.gearS.N,true);
-    g.font='bold 26px serif';g.textAlign='center';const T=(t,p,dx,dy)=>g.fillText(t,X(p[0])+dx,Y(p[1])+dy);
-    T('구동',GP[0],-6,96);T('Ⅰ 中 · 20',GP[1],-78,-86);T('Ⅱ 大 · 28',GP[2],34,150);T('Ⅲ 小 · 14',GP[3],-10,-78);T('출력',GP[4],46,96);
-    g.font='bold 34px serif';g.textAlign='left';g.fillText('정면 톱니열 조립도',38,58);g.font='20px serif';g.globalAlpha=.8;g.fillText('점선으로 그린 톱니 셋이 빠져 있다. 축 사이의 간격이 곧 톱니의 크기다.',38,h-34);g.globalAlpha=1;
-    g.strokeRect(16,16,w-32,h-32);});
-  const bpm=M(new THREE.PlaneGeometry(.9,.6),St({map:bpt,roughness:.85,envMapIntensity:.05}),bp,0,0,.0185,false);
-  reg('blueprint',bp,{view:'blueprint',label:'벽에 걸린 도면',click(){toast('정면 톱니열의 조립도다. 빠진 톱니 세 개의 자리와 크기가 그려져 있다.');progress('sawBlueprint');}});
+  const bpt=canvasTex(1024,680,(g,w,h)=>{
+    const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#070d24');sky.addColorStop(.45,'#1b2f5e');sky.addColorStop(.78,'#5b5486');sky.addColorStop(1,'#b98a7a');g.fillStyle=sky;g.fillRect(0,0,w,h);
+    for(let i=0;i<260;i++){g.fillStyle=`rgba(255,245,220,${rr(.25,.95)})`;const s=rr(.6,2.1);g.fillRect(rnd()*w,rnd()*h*.6,s,s);}
+    const mx=w*.76,my=h*.24;const mg=g.createRadialGradient(mx,my,10,mx,my,230);mg.addColorStop(0,'rgba(255,244,205,.75)');mg.addColorStop(.25,'rgba(255,236,190,.22)');mg.addColorStop(1,'rgba(255,236,190,0)');g.fillStyle=mg;g.fillRect(0,0,w,h);
+    g.fillStyle='#fff3cf';g.beginPath();g.arc(mx,my,46,0,TAU);g.fill();g.fillStyle='rgba(190,170,130,.35)';for(const [a,b,c] of [[-14,-10,10],[12,8,7],[-4,18,6],[18,-16,5]]){g.beginPath();g.arc(mx+a,my+b,c,0,TAU);g.fill();}
+    for(let k=0;k<5;k++){g.fillStyle=`rgba(230,225,245,${.07+k*.012})`;g.beginPath();const y=rr(.12,.5)*h,x=rr(0,.8)*w;g.ellipse(x,y,rr(120,260),rr(10,24),0,0,TAU);g.fill();}
+    const hill=(base,amp,col,seed)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=16)g.lineTo(x,base+Math.sin(x*.006+seed)*amp+Math.sin(x*.017+seed*2)*amp*.4);g.lineTo(w,h);g.closePath();g.fill();};
+    hill(h*.66,26,'#3b3a66',1);hill(h*.73,22,'#2a2a4e',3.1);
+    // 시계탑
+    const tx=w*.33,tb=h*.86,tw=92,th=400;g.fillStyle='#131326';g.fillRect(tx-tw/2,tb-th,tw,th);g.beginPath();g.moveTo(tx-tw/2-12,tb-th);g.lineTo(tx,tb-th-130);g.lineTo(tx+tw/2+12,tb-th);g.closePath();g.fill();
+    g.fillRect(tx-2,tb-th-170,4,44);g.fillRect(tx-tw/2-10,tb-th+96,tw+20,10);
+    const dg=g.createRadialGradient(tx,tb-th+50,4,tx,tb-th+50,80);dg.addColorStop(0,'rgba(255,220,140,.95)');dg.addColorStop(.42,'rgba(255,205,120,.9)');dg.addColorStop(.45,'rgba(255,190,100,.28)');dg.addColorStop(1,'rgba(255,190,100,0)');g.fillStyle=dg;g.fillRect(tx-90,tb-th-40,180,180);
+    g.strokeStyle='#131326';g.lineWidth=4;g.beginPath();g.arc(tx,tb-th+50,34,0,TAU);g.stroke();g.lineWidth=3.5;g.beginPath();g.moveTo(tx,tb-th+50);g.lineTo(tx,tb-th+24);g.moveTo(tx,tb-th+50);g.lineTo(tx+17,tb-th+58);g.stroke();
+    for(let i=0;i<12;i++){const a=i/12*TAU;g.fillRect(tx+Math.sin(a)*29-1.5,tb-th+50-Math.cos(a)*29-1.5,3,3);}
+    g.fillStyle='rgba(255,200,110,.9)';for(const y of [170,250,330])g.fillRect(tx-9,tb-th+y,18,30);
+    // 마을 지붕
+    let x=0;while(x<w){const bw=rr(46,96),bh=rr(40,110);if(Math.abs(x+bw/2-tx)>80){g.fillStyle='#0f0f20';g.fillRect(x,tb-bh,bw,bh+40);g.beginPath();g.moveTo(x-6,tb-bh);g.lineTo(x+bw/2,tb-bh-rr(24,46));g.lineTo(x+bw+6,tb-bh);g.closePath();g.fill();
+        g.fillStyle='rgba(255,196,104,.85)';for(let k=0;k<2;k++)if(rnd()<.6)g.fillRect(x+rr(8,bw-18),tb-bh+rr(10,bh-20),8,11);}x+=bw+rr(2,14);}
+    hill(h*.9,9,'#0a0a16',5.3);
+    for(let i=0;i<5200;i++){g.strokeStyle=`rgba(${rnd()<.5?'255,240,210':'10,10,30'},${rr(.02,.07)})`;g.lineWidth=rr(1,3);const px=rnd()*w,py=rnd()*h;g.beginPath();g.moveTo(px,py);g.lineTo(px+rr(-14,14),py+rr(-4,4));g.stroke();}
+    const vg=g.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.7);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=vg;g.fillRect(0,0,w,h);});
+  const bpm=M(new THREE.PlaneGeometry(.9,.6),St({map:bpt,roughness:.7,envMapIntensity:.05,emissive:0x222233,emissiveMap:bpt,emissiveIntensity:.5}),bp,0,0,.0185,false);
+  put(plaque(.26,.03,(c,W,H)=>{c.font=`bold ${H*.5}px serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('달밤의 시계탑',W/2,H/2);},1800),bp,0,-.325,.02);
+  reg('blueprint',bp,{view:'blueprint',label:'벽에 걸린 그림',click(){toast('달밤의 시계탑을 그린 유화. 엘리아스가 젊은 날 처음 지은 탑이라고 한다. 지금도 저 시계는 돌고 있을까.');}});
 }
 /* ───────────────────────── 괘종시계 (동쪽 벽) ───────────────────────── */
 const clock=G(scene,2.74,0,-1.3);clock.rotation.y=-PI/2;
@@ -264,7 +280,30 @@ const doorG=G(scene,0,0,2.975);doorG.rotation.y=PI;const doorS={open:false};
   reg('doorLock',lk,{view:'door',label:'문의 태엽 자물쇠',click(){toast('문은 굳게 잠겨 있다. 네모난 태엽 구멍이 있다 — 상자 속에 든 것이 필요하다.');},
     use(id){if(id!=='masterKey')return false;removeItem('masterKey');endSequence();return true;}});
   reg('doorBody',hitProxy(L,rbox(1.0,2.1,.04,.01,1),0,1.1,.03),{view:'door',label:'잠긴 문',click(){toast('밀어도 당겨도 꿈쩍하지 않는다.');SFX.rattle();}});
-  // 문 뒤의 새벽빛
-  doorS.glow=M(new THREE.PlaneGeometry(1.1,2.25),new THREE.MeshBasicMaterial({color:0xfff2d0}),doorG,0,1.12,-.12,false);doorS.glow.visible=false;
-  doorS.light=new THREE.SpotLight(0xffe6b8,0,12,.5,.6,1);doorS.light.position.set(0,1.6,-1.2);doorS.light.target.position.set(0,.6,3);doorG.add(doorS.light,doorS.light.target);
+  // 문 밖: 새벽의 길 (문이 열릴 때 보이기 시작)
+  const out=G(scene);out.visible=false;doorS.out=out;const B=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false},o));
+  const skyT=canvasTex(1024,512,(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,'#3d5a9c');s.addColorStop(.38,'#8fa6d6');s.addColorStop(.6,'#f1c9a8');s.addColorStop(.72,'#ffe2a6');s.addColorStop(.8,'#fff3cf');s.addColorStop(1,'#ffe9b8');g.fillStyle=s;g.fillRect(0,0,w,h);
+    const sx=w*.5,sy=h*.775;const sg=g.createRadialGradient(sx,sy,6,sx,sy,330);sg.addColorStop(0,'rgba(255,255,240,1)');sg.addColorStop(.12,'rgba(255,244,200,.85)');sg.addColorStop(.45,'rgba(255,214,150,.3)');sg.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=sg;g.fillRect(0,0,w,h);
+    for(let k=0;k<9;k++){g.fillStyle=`rgba(255,${rr(205,240)|0},${rr(190,225)|0},${rr(.25,.5)})`;g.beginPath();g.ellipse(rnd()*w,rr(.28,.66)*h,rr(70,190),rr(7,18),0,0,TAU);g.fill();}
+    const hill=(base,amp,col,seed)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=12)g.lineTo(x,base+Math.sin(x*.008+seed)*amp+Math.sin(x*.021+seed*2)*amp*.45);g.lineTo(w,h);g.closePath();g.fill();};
+    hill(h*.79,12,'#b9a6b4',.4);hill(h*.815,10,'#8f8a94',2.2);hill(h*.84,7,'#6c7a5c',4.0);
+    g.fillStyle='#55506a';g.fillRect(w*.63,h*.735,7,46);g.beginPath();g.moveTo(w*.63-4,h*.735);g.lineTo(w*.63+3.5,h*.705);g.lineTo(w*.63+11,h*.735);g.closePath();g.fill();   // 멀리 보이는 시계탑
+    g.strokeStyle='rgba(60,50,70,.7)';g.lineWidth=1.6;for(let i=0;i<7;i++){const bx=w*(.3+rnd()*.3),by=h*(.3+rnd()*.25);g.beginPath();g.moveTo(bx-7,by-3);g.quadraticCurveTo(bx-3,by-7,bx,by);g.quadraticCurveTo(bx+3,by-7,bx+7,by-3);g.stroke();}});
+  const sky=M(new THREE.PlaneGeometry(64,32),B({map:skyT}),out,0,11.5,24,false);sky.rotation.y=PI;
+  const grT=canvasTex(512,1024,(g,w,h)=>{g.fillStyle='#7d8a46';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){g.fillStyle=`rgba(${rnd()<.5?'60,80,30':'190,200,110'},${rr(.08,.3)})`;g.fillRect(rnd()*w,rnd()*h,rr(1,3),rr(2,7));}
+    g.fillStyle='#d9c59c';g.beginPath();g.moveTo(w*.5-20,h);g.lineTo(w*.5+20,h);g.lineTo(w*.5+13,0);g.lineTo(w*.5-13,0);g.closePath();g.fill();
+    for(let i=0;i<900;i++){g.fillStyle=`rgba(${rnd()<.5?'120,100,70':'255,245,220'},${rr(.1,.35)})`;g.beginPath();g.ellipse(w*.5+rr(-17,17),rnd()*h,rr(2,6),rr(1.5,4),0,0,TAU);g.fill();}
+    const lg=g.createLinearGradient(0,0,0,h);lg.addColorStop(0,'rgba(255,236,190,.55)');lg.addColorStop(1,'rgba(255,236,190,0)');g.fillStyle=lg;g.fillRect(0,0,w,h);});
+  const gr=M(new THREE.PlaneGeometry(40,22),B({map:grT}),out,0,-.012,13.95,false);gr.rotation.x=-PI/2;gr.rotation.z=PI;
+  M(rbox(1.5,.06,.5,.02),B({color:0xcdbb96}),out,0,-.02,3.22,false);
+  // 사이프러스 나무: 매끈한 회전체 + 음영을 구운 잎 텍스처
+  const leafT=canvasTex(256,256,(g,w,h)=>{for(let x=0;x<w;x++){const l=.5+.5*Math.cos((x/w-.3)*TAU);g.fillStyle=`rgb(${28+l*92|0},${58+l*96|0},${30+l*38|0})`;g.fillRect(x,0,1,h);}
+    const v=g.createLinearGradient(0,0,0,h);v.addColorStop(0,'rgba(255,240,180,.28)');v.addColorStop(1,'rgba(0,20,10,.5)');g.fillStyle=v;g.fillRect(0,0,w,h);
+    for(let i=0;i<2600;i++){g.fillStyle=`rgba(${rnd()<.5?'10,30,12':'190,215,120'},${rr(.08,.3)})`;g.beginPath();g.ellipse(rnd()*w,rnd()*h,rr(1.5,5),rr(3,9),rr(-.4,.4),0,TAU);g.fill();}});
+  const crown=lathe([[0,.5],[.2,.52],[.36,.66],[.45,.95],[.47,1.35],[.44,1.85],[.37,2.4],[.27,2.95],[.16,3.4],[.07,3.72],[0,3.86]],40),trunk=lathe([[0,0],[.09,0],[.075,.2],[.065,.62],[0,.62]],16);
+  for(const [x,z,s] of [[-1.9,4.6,1],[2.0,5.4,1.15],[-2.3,7.4,1.3],[2.5,8.6,1.1],[-2.2,10.8,1.25],[2.3,12.4,1.3],[-3.7,5.8,.9],[3.9,7,1],[-4.6,9.5,1.4],[4.8,11,1.35]]){const t=G(out,x,0,z);t.scale.setScalar(s);t.rotation.y=rnd()*TAU;
+    M(crown,B({map:leafT}),t,0,0,0,false);M(trunk,B({color:0x4a3524}),t,0,0,0,false);}
+  // 길가의 돌담과 등불 기둥
+  for(const s of [-1,1]){M(rbox(.34,.5,9,.06),B({color:0xb7a88a}),out,s*1.15,.25,7.9,false);for(const z of [3.6,12.3]){M(lathe([[0,0],[.13,0],[.14,.06],[.09,.12],[.08,.9],[.13,.96],[.13,1.02],[0,1.06]],24),B({color:0xa59677}),out,s*1.15,0,z,false);M(sph(.11,20),B({color:0xfff0c4}),out,s*1.15,1.15,z,false);}}
+  doorS.light=new THREE.SpotLight(0xffe6b8,0,12,.55,.7,1);doorS.light.position.set(0,1.6,-1.2);doorS.light.target.position.set(0,.6,3);doorG.add(doorS.light,doorS.light.target);
 }

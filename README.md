@@ -12,7 +12,7 @@
 
 <br>
 
-### [▶ 지금 플레이하기](https://shy00925-jpg.github.io/clockwork-box/clockwork-box/)
+### [▶ 지금 플레이하기](https://shy00925-jpg.github.io/clockwork-box/)
 
 설치 없음 · 가입 없음 · PC와 모바일 모두 지원
 
@@ -89,7 +89,7 @@
 
 ## 🚀 실행 방법
 
-**온라인** — 위의 [플레이 링크](https://shy00925-jpg.github.io/clockwork-box/clockwork-box/)를 열면 끝입니다.
+**온라인** — 위의 [플레이 링크](https://shy00925-jpg.github.io/clockwork-box/)를 열면 끝입니다.
 
 **내려받아 실행** — `index.html`을 브라우저로 열면 됩니다. three.js를 CDN에서 불러오므로 인터넷 연결이 필요합니다.
 

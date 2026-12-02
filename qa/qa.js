@@ -158,6 +158,15 @@ steps.touch = function () {
   // 스틱을 누른 채 다른 손가락으로 시점 회전 (멀티터치)
   const y0 = G.player.yaw; tev(cv, 'pointerdown', 500, 300, 11); tev(cv, 'pointermove', 560, 300, 11); tev(cv, 'pointermove', 640, 305, 11); tev(cv, 'pointerup', 640, 305, 11); QA.pump(.2); QA.ok(Math.abs(G.player.yaw - y0) > .2, '스틱 + 다른 손가락으로 시점 회전'); QA.ok(G.player.yaw < y0, '터치: 오른쪽으로 끌면 시점이 오른쪽으로 돈다');
   tev(j, 'pointerup', cx, cy - 60, 9); const x1 = G.player.x, z1 = G.player.z; QA.pump(.5); QA.ok(Math.hypot(G.player.x - x1, G.player.z - z1) < 1e-6, '스틱을 놓으면 정지');
+  // 네 방향 모두 움직이는지 (시점 yaw=0 기준: 위=-z, 아래=+z, 왼쪽=-x, 오른쪽=+x)
+  for (const [nm, dx, dy, ax, sg] of [['위', 0, -40, 'z', -1], ['아래', 0, 40, 'z', 1], ['왼쪽', -40, 0, 'x', -1], ['오른쪽', 40, 0, 'x', 1]]) { G.player.x = 1.5; G.player.z = 1.5; G.player.yaw = 0; QA.pump(.05); const b = { x: G.player.x, z: G.player.z };
+    tev(j, 'pointerdown', cx, cy, 9); tev(j, 'pointermove', cx + dx, cy + dy, 9); QA.pump(.5); const d = G.player[ax] - b[ax], other = Math.abs(G.player[ax === 'x' ? 'z' : 'x'] - b[ax === 'x' ? 'z' : 'x']); tev(j, 'pointerup', cx + dx, cy + dy, 9); QA.pump(.1);
+    QA.ok(d * sg > .5 && other < .05, '스틱 ' + nm + ' 방향 이동: ' + d.toFixed(2)); }
+  // 포인터가 도중에 취소돼도, 터치가 계속 잡고 있으면 스틱이 유지된다 (실기기에서 생기는 상황)
+  if (typeof Touch === 'function' && typeof TouchEvent === 'function') { const mk = (type, x, y) => { const t = new Touch({ identifier: 5, target: j, clientX: x, clientY: y }); j.dispatchEvent(new TouchEvent(type, { changedTouches: [t], touches: type === 'touchend' ? [] : [t], targetTouches: type === 'touchend' ? [] : [t], bubbles: true, cancelable: true })); };
+    G.player.x = 1.5; G.player.z = 1.5; G.player.yaw = 0; QA.pump(.05); tev(j, 'pointerdown', cx, cy - 20, 9); mk('touchstart', cx, cy - 20); tev(j, 'pointercancel', cx, cy - 20, 9); mk('touchmove', cx - 45, cy + 5); QA.pump(.5);
+    QA.ok(G.player.x < 1.5 - .5, '터치 이벤트만으로 왼쪽 이동(포인터 취소 후에도 유지): ' + (G.player.x - 1.5).toFixed(2)); mk('touchmove', cx + 5, cy + 45); const z1 = G.player.z; QA.pump(.5); QA.ok(G.player.z > z1 + .5, '터치 이벤트만으로 뒤로 이동: ' + (G.player.z - z1).toFixed(2));
+    mk('touchend', cx, cy + 45); const x2 = G.player.x, z2 = G.player.z; QA.pump(.3); QA.ok(Math.hypot(G.player.x - x2, G.player.z - z2) < 1e-6, '손가락을 떼면 정지'); }
   G.player.x = .9; G.player.z = 2.15; G.player.yaw = .32; G.player.pitch = -.12; QA.pump(.2);
   // 탭으로 접근 + 두 번째 손가락은 탭으로 처리하지 않음
   const p = QA.at('plateFront'); tev(cv, 'pointerdown', p[0], p[1], 21); tev(cv, 'pointerup', p[0], p[1], 21); QA.pump(1.3); QA.ok(S.view === 'cubeFront', '탭으로 큐브 접근'); QA.ok(document.getElementById('joy').classList.contains('hidden'), '확대 화면에서는 스틱 숨김');

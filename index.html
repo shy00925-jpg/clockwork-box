@@ -1344,13 +1344,19 @@ function back(){if(!$('letter').classList.contains('hidden')){$('letter').classL
   if(S.mode==='inspect'){closeInspect();return;}if(S.selected&&S.mode==='explore'){S.selected=null;renderInv();return;}if(S.mode==='focus')exitFocus();}
 const keys={};
 /* 가상 조이스틱 (터치 이동) */
-const joy={x:0,y:0,id:null};
-function joyReset(){joy.x=joy.y=0;joy.id=null;$('joyK').style.transform='';}
-{const el=$('joy'),mv=e=>{const r=el.getBoundingClientRect(),R=r.width/2-18;let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const l=Math.hypot(dx,dy);if(l>R){dx*=R/l;dy*=R/l;}
+const joy={x:0,y:0,id:null,tid:null};
+function joyReset(){joy.x=joy.y=0;joy.id=null;joy.tid=null;$('joyK').style.transform='';}
+{const el=$('joy'),at=(x,y)=>{const r=el.getBoundingClientRect(),R=r.width/2-18;let dx=x-(r.left+r.width/2),dy=y-(r.top+r.height/2);const l=Math.hypot(dx,dy);if(l>R){dx*=R/l;dy*=R/l;}
     joy.x=dx/R;joy.y=-dy/R;$('joyK').style.transform=`translate(${dx}px,${dy}px)`;};
-  el.addEventListener('pointerdown',e=>{initAudio();joy.id=e.pointerId;try{el.setPointerCapture(e.pointerId);}catch(_){}mv(e);e.preventDefault();e.stopPropagation();});
-  el.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)mv(e);});
-  for(const t of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,e=>{if(e.pointerId===joy.id)joyReset();});
+  // 터치 이벤트: 손가락이 스틱 밖으로 나가도 처음 누른 스틱으로 계속 전달되므로, 휴대폰에서는 이 경로가 기준이 된다
+  const touchOf=e=>{for(const t of e.changedTouches)if(t.identifier===joy.tid)return t;return null;};
+  el.addEventListener('touchstart',e=>{initAudio();if(!S.touch){S.touch=true;syncUI();}const t=e.changedTouches[0];joy.tid=t.identifier;at(t.clientX,t.clientY);e.preventDefault();e.stopPropagation();},{passive:false});
+  el.addEventListener('touchmove',e=>{const t=touchOf(e);if(t)at(t.clientX,t.clientY);e.preventDefault();},{passive:false});
+  for(const n of ['touchend','touchcancel'])el.addEventListener(n,e=>{if(touchOf(e))joyReset();e.preventDefault();},{passive:false});
+  // 포인터 이벤트: 마우스·펜용. 터치가 잡고 있는 동안에는 포인터 쪽의 취소·해제가 스틱을 놓아 버리지 않게 한다
+  el.addEventListener('pointerdown',e=>{initAudio();joy.id=e.pointerId;try{el.setPointerCapture(e.pointerId);}catch(_){}at(e.clientX,e.clientY);e.stopPropagation();});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)at(e.clientX,e.clientY);});
+  for(const n of ['pointerup','pointercancel'])el.addEventListener(n,e=>{if(e.pointerId===joy.id){joy.id=null;if(joy.tid===null)joyReset();}});
   el.addEventListener('contextmenu',e=>e.preventDefault());}
 addEventListener('keydown',e=>{if(!S.started||S.ended)return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(e.repeat&&!['w','a','s','d'].includes(k)&&!k.startsWith('Arrow'))return;keys[k]=true;
   if(k==='Escape'){back();return;}if(k==='h'){$('hintPanel').classList.contains('hidden')?openHints():$('hintPanel').classList.add('hidden');return;}

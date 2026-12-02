@@ -134,7 +134,7 @@ export const steps = {
     QA.sel('masterKey'); QA.clickIt('doorLock'); QA.pump(3); QA.ok(G.doorS.keyIn && !S.ended && !G.doorS.out.visible, '열쇠를 꽂기만 해서는 문이 열리지 않음');
     const lk = G.IT.doorLock.obj, circ = (turns, dir) => { const pts = [], n = Math.round(turns * 30); for (let i = 0; i <= n; i++) { const a = dir * i / 30 * Math.PI * 2; pts.push(QA.proj(lk, .085 + Math.cos(a) * .035, Math.sin(a) * .035, .1)); } return pts; };
     QA.drag(circ(.5, 1)); QA.ok(G.doorS.wind === 0, '문 열쇠: 반대 방향은 감기지 않음'); QA.drag(circ(1, -1)); QA.ok(G.doorS.wind > .4 && !S.ended, '문 열쇠: 한 바퀴 감음 ' + G.doorS.wind.toFixed(2)); QA.drag(circ(1.2, -1)); QA.ok(S.ended, '문 열쇠: 두 바퀴 감자 빗장이 풀림');
-    QA.pump(5); QA.ok(G.doorS.out.visible && Math.abs(G.doorS.leaf.rotation.y) > 1, '문이 열리고 바깥 풍경이 보임'); QA.pump(8); QA.ok(G.camera.position.z > 4.5, '문밖으로 걸어 나감: z=' + G.camera.position.z.toFixed(2)); QA.ok(S.flags.escaped && !document.getElementById('ending').classList.contains('hidden'), '탈출 엔딩');
+    QA.pump(5); QA.ok(G.doorS.out.visible && Math.abs(G.doorS.leaf.rotation.y) > 1, '문이 열리고 바깥 풍경이 보임'); QA.ok(S.flags.audioFaded, '나가는 동안 소리가 사라지도록 페이드아웃 시작'); QA.ok(typeof document.getElementById('btnAgain').onclick === 'function', '다시 하기 버튼이 연결되어 있음'); QA.pump(8); QA.ok(G.camera.position.z > 4.5, '문밖으로 걸어 나감: z=' + G.camera.position.z.toFixed(2)); QA.ok(S.flags.escaped && !document.getElementById('ending').classList.contains('hidden'), '탈출 엔딩');
   },
 };
 steps.hints = function () {

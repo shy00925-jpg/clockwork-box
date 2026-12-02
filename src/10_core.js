@@ -126,6 +126,9 @@ function startAmbient(){
   const r=AC.createBufferSource();r.buffer=noiseBuf;r.loop=true;const rf=AC.createBiquadFilter();rf.type='bandpass';rf.frequency.value=700;rf.Q.value=.8;
   rollGain=AC.createGain();rollGain.gain.value=0;r.connect(rf);rf.connect(rollGain);rollGain.connect(master);r.start();
 }
+// 전체 음량을 dur초에 걸쳐 to까지 부드럽게 바꾼다 (엔딩에서 소리를 서서히 끄는 데 쓴다)
+function fadeMaster(to,dur){if(!AC||!master)return;const t=AC.currentTime;try{master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(muted?0:to,t+dur);}catch(_){master.gain.value=muted?0:to;}
+  if(rollGain&&to===0)rollGain.gain.value=0;}
 function setMuted(m){muted=m;if(master)master.gain.value=m?0:.7;$('btnSound').textContent=m?'🔇':'🔊';}
 
 /* ───────────────────────── 절차적 텍스처 ───────────────────────── */

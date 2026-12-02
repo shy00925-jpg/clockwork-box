@@ -197,7 +197,8 @@ $('btnHint').onclick=()=>{$('hintPanel').classList.contains('hidden')?openHints(
 $('btnHintMore').onclick=()=>revealHint(false);$('btnHintClose').onclick=()=>$('hintPanel').classList.add('hidden');
 $('btnSound').onclick=()=>{initAudio();setMuted(!muted);};$('btnHelp').onclick=()=>toast(S.touch?'왼쪽 아래 스틱으로 이동 · 화면을 끌어 둘러보기 · 탭으로 다가가기/조작 · 끌어서 돌리고 밀고 당기기 · 인벤토리 탭 후 대상 탭 = 사용 · 🔍 버튼으로 살펴보기(두 손가락 확대)':'WASD 이동 · 마우스를 움직여 둘러보기(Esc로 커서 꺼내기, 화면 클릭으로 복귀) · 숫자키로 물건 선택 · 클릭으로 다가가기/조작 · 드래그로 돌리고 밀고 당기기 · Esc/우클릭 물러나기 · 인벤토리 클릭 후 대상 클릭 = 사용 · F 살펴보기 · H 힌트');
 $('btnInspect').onclick=()=>openInspect(S.selected);$('btnDesel').onclick=()=>{S.selected=null;renderInv();};$('btnInsClose').onclick=()=>closeInspect();
-$('letter').onclick=()=>{if(performance.now()-letterAt<600)return;$('letter').classList.add('hidden');};   // 터치 직후 따라오는 클릭에 바로 닫히지 않게$('btnAgain').onclick=()=>location.reload();
+$('letter').onclick=()=>{if(performance.now()-letterAt<600)return;$('letter').classList.add('hidden');};   // 터치 직후 따라오는 클릭에 바로 닫히지 않게
+$('btnAgain').onclick=()=>{try{location.reload();}catch(_){location.href=location.href;}};   // 새로 불러오면 퍼즐·소리가 모두 처음 상태로 돌아간다
 let hoverN=0;
 function hover(){if(++hoverN%3)return;let h=null;const play=S.started&&!S.ended;if(S.touch){$('label').classList.remove('on');return;}
   if(play&&!cam.fly&&!ptr.down){if(S.mode==='explore')h=isLocked()?pickAt(innerWidth/2,innerHeight/2):pickAt(ptr.x,ptr.y);else if(S.mode==='focus')h=pickAt(ptr.x,ptr.y);}
@@ -218,9 +219,10 @@ function doorWind(d){if(S.ended||!doorS.keyIn||!d)return;const np=doorS.wind-d/(
   const t=doorS.wind=clamp(np,0,1);doorS.kk.rotation.z=-t*TAU*2;doorS.g1.rotation.z=t*TAU;doorS.g2.rotation.z=.2-t*TAU*1.333;doorS.bolt.position.x=-.2+t*.07;
   const tk=Math.floor(t*36);if(tk!==doorS.tk){doorS.tk=tk;SFX.ratchet();}if(t>=1)doorOpen();}
 function doorOpen(){S.ended=true;S.flags.escaped=true;syncUI();$('label').classList.remove('on');SFX.clunk();SFX.grand();
-      doorS.out.visible=true;scene.fog.density=.012;
+      doorS.out.visible=true;scene.fog.density=.012;fadeMaster(.4,3.2);                 // 문이 열리는 동안 소리가 잦아들고
       tween(3.2,t=>{doorS.leaf.rotation.y=-t*1.85;doorS.light.intensity=t*70;gradePass.uniforms.white.value=t*.1;},E.io,()=>{
         for(let i=0;i<7;i++)after(i*.5,()=>SFX.step());                      // 문턱을 넘어 밖으로 걸어 나간다
+        fadeMaster(0,3.6);S.flags.audioFaded=true;                           // 밖으로 걸어 나가는 동안 완전히 사라진다
         flyTo([0,1.6,5.4],[0,1.75,14],62,3.8);tween(3.8,t=>{gradePass.uniforms.white.value=.1+.9*Math.pow(t,2.6);},E.lin,showEnding);});}
 function fmt(t){const s=Math.floor(t);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 function showEnding(){$('endTime').textContent=fmt(S.time);$('endHints').textContent=S.hintsUsed;const m=S.time/60,h=S.hintsUsed;

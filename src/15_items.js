@@ -7,7 +7,8 @@ function keyShaftModel(){const g=new THREE.Group();
   M(lathe([[0,0],[.0036,0],[.005,.0015],[.004,.004],[0,.0065]],20),MAT.steel,g,.092,0,0).rotation.z=-PI/2;
   M(rbox(.014,.005,.005,.0008,1),MAT.steel,g,-.006,0,0);
   g.userData.teeth=[];for(let i=0;i<4;i++){const t=M(rbox(.0085,.01,.0034,.0008,1),MAT.brassB,g,.034+i*.0145,0,0);t.userData.tooth=i;g.userData.teeth.push(t);
-    M(tor(.0042,.0009,6,16),MAT.brassD,g,.034+i*.0145-.0055,0,0,false).rotation.y=PI/2;}
+    M(tor(.0042,.0009,6,16),MAT.brassD,g,.034+i*.0145-.0055,0,0,false).rotation.y=PI/2;
+    hitProxy(g,new THREE.BoxGeometry(.0142,.036,.016),.034+i*.0145,-.011,0).userData.tooth=i;}   // 날 주변을 넉넉히 눌러도 인식
   setKeyTeeth(g,S.keyTeeth);return g;}
 function setKeyTeeth(g,lv,anim){g.userData.teeth.forEach((t,i)=>{const len=.0035+lv[i]*.0045;const apply=L=>{t.scale.y=L/.01;t.position.y=-(.0026+L/2);};
   if(anim&&t.userData.len!==undefined&&t.userData.len!==len){const a=t.userData.len;tween(.22,k=>apply(lerp(a,len,k)),E.back);}else apply(len);t.userData.len=len;});}
@@ -16,7 +17,7 @@ function keyBowModel(){const g=new THREE.Group();
   M(lathe([[0,0],[.0065,0],[.0075,.003],[.006,.012],[.0075,.014],[0,.014]],20),MAT.brass,g,-.0125,0,0).rotation.z=-PI/2;
   M(new THREE.IcosahedronGeometry(.006,1),gemMat(0x7a0d16),g,-.03,0,0);return g;}
 const ITEMS={
-  gearS:{name:'작은 톱니바퀴',desc:'이가 14개인 황동 톱니바퀴. 책상 위에 굴러다니고 있었다.',make:()=>gearMesh(.035,14,.012,MAT.brassB,5)},
+  gearS:{name:'작은 톱니바퀴',desc:'이가 14개인 황동 톱니바퀴. 달빛 드는 창턱에 놓여 있었다.',make:()=>gearMesh(.035,14,.012,MAT.brassB,5)},
   gearM:{name:'중간 톱니바퀴',desc:'이가 20개인 구리 톱니바퀴. 상자의 고리 문 뒤에 숨겨져 있었다.',make:()=>gearMesh(.05,20,.012,MAT.copper,5)},
   gearL:{name:'큰 톱니바퀴',desc:'이가 28개인 묵직한 황동 톱니바퀴. 서랍 속에 있었다.',make:()=>gearMesh(.07,28,.012,MAT.brass,6)},
   capsule:{name:'황동 캡슐',desc:'가운데에 이음매가 있는 캡슐. 흔들면 안에서 무언가 굴러다닌다. 뚜껑을 클릭해 돌려 열어 보자.',make(){const g=new THREE.Group();

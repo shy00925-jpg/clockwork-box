@@ -5,7 +5,7 @@ const VIEWS={
   cubeTop:{pos:[0,CY+1.12,.52],tgt:[0,CY+.2,-.02]},cubeCore:{pos:[0,CY+.46,1.5],tgt:[0,CY+.16,0]},
   desk:{pos:[-1.3,1.72,-.3],tgt:[-2.2,.8,-.3]},blueprint:{pos:[-1.72,1.66,-.3],tgt:[-2.97,1.66,-.3]},
   clock:{pos:[.34,1.2,-1.3],tgt:[2.74,.9,-1.3]},shelf:{pos:[-1.15,1.36,-1.98],tgt:[-1.15,1.09,-2.78]},
-  chart:{pos:[1.15,1.72,-1.85],tgt:[1.15,1.72,-2.97]},shelfIn:{pos:[-1.2,1.6,-2.36],tgt:[-1.17,1.045,-2.775]},clockIn:{pos:[1.93,1.02,-1.3],tgt:[2.5,.22,-1.32]},cubeBackIn:{pos:[0,CY+.56,-.74],tgt:[0,CY-.17,-.31]},door:{pos:[0,1.3,1.7],tgt:[0,1.14,2.97]}};
+  chart:{pos:[1.15,1.72,-1.85],tgt:[1.15,1.72,-2.97]},window:{pos:[1.92,1.5,1.34],tgt:[2.95,1.12,1.36]},shelfIn:{pos:[-1.2,1.6,-2.36],tgt:[-1.17,1.045,-2.775]},clockIn:{pos:[1.93,1.02,-1.3],tgt:[2.5,.22,-1.32]},cubeBackIn:{pos:[0,CY+.56,-.74],tgt:[0,CY-.17,-.31]},door:{pos:[0,1.3,1.7],tgt:[0,1.14,2.97]}};
 const ORBIT=['cubeFront','cubeRight','cubeBack','cubeLeft'];
 const player={x:.9,z:2.15,yaw:.32,pitch:-.12,walk:0,step:0};
 const cam={tgt:V3(0,CY,0),fly:null,lastSide:'cubeFront',fovBase:62};
@@ -66,7 +66,8 @@ function regPickup(id,obj,view,enabled,pr=.04){hitProxy(obj,sph(pr,8));
 function takeWorld(id,obj){if(S.flags['got_'+id])return;S.flags['got_'+id]=true;detachPick(obj);
   const p0=obj.position.clone(),p1=obj.parent.worldToLocal(camera.position.clone()).lerp(p0,.45),s0=obj.scale.x;
   tween(S.fast?.01:.4,t=>{obj.position.lerpVectors(p0,p1,t);obj.scale.setScalar(s0*(1-t*.7));},E.in,()=>{obj.visible=false;});addItem(id);}
-function showLetter(){SFX.paper();$('letterSheet').innerHTML=`이 방에 들어선 이에게.<br><br>내 평생의 마지막 작품은 방 한가운데의 상자다. 자물쇠는 다섯 — <b>톱니</b>, <b>고리</b>, <b>빗장</b>, <b>열쇠</b>, 그리고 <b>미로</b>.<br><br>
+let letterAt=-1e9;
+function showLetter(){letterAt=performance.now();SFX.paper();$('letterSheet').innerHTML=`이 방에 들어선 이에게.<br><br>내 평생의 마지막 작품은 방 한가운데의 상자다. 자물쇠는 다섯 — <b>톱니</b>, <b>고리</b>, <b>빗장</b>, <b>열쇠</b>, 그리고 <b>미로</b>.<br><br>
   상자는 제 비밀을 스스로 내어 준다. 하나를 풀면 다음 것에 필요한 조각이 나올 것이다. 빠진 톱니는 축 사이의 간격이 일러 주는 자리에 끼우고, 멈춘 시계에는 제 추를 돌려주게. 열쇠는 깎아서 만드는 것이지 찾는 것이 아니라네.<br><br>
   억지로 열려 하지 말게. 모든 것은 눈앞에 보이는 대로 맞물려 있으니.<small>— 시계공 엘리아스</small><em>(클릭하면 닫힌다)</em>`;$('letter').classList.remove('hidden');progress('letter');}
 
@@ -93,9 +94,12 @@ function inspectClick(x,y){const rc=new THREE.Raycaster();rc.setFromCamera(new T
 
 /* ───────────────────────── 힌트 ───────────────────────── */
 const HINTS={
-  rings:{view:'cubeRight',h:['상자의 오른쪽 면으로 가 보자. 세 겹의 고리마다 홈이 하나씩 파여 있고, 맨 위에는 붉은 보석이 박힌 미끄럼 핀이 있다.','고리들은 서로 맞물려 있다. 바깥 고리를 돌리면 안의 두 고리가 반대 방향으로 따라 돌고, 가운데 고리는 안쪽 고리를 끌고 돈다. 안쪽 고리만 홀로 돈다. 하나씩 돌려 보며 어느 고리가 따라 움직이는지 확인해 보자.','바깥 → 가운데 → 안쪽 순서로 한 고리씩 홈을 맨 위에 맞춘 다음, 핀을 중심까지 끌어내리면 열린다.']},
+  rings:{view:'cubeRight',h:['상자의 오른쪽 면으로 가 보자. 네 겹의 고리마다 붉은 표시 사이에 홈이 하나씩 파여 있고, 맨 위에는 붉은 보석이 박힌 미끄럼 핀이 있다. 네 홈이 모두 맨 위에 와야 핀이 중심까지 내려간다.',
+    '고리는 혼자 돌지 않는다. 첫째(가장 안쪽)를 돌리면 넷째(가장 바깥)가 같은 쪽으로, 둘째를 돌리면 셋째가 같은 쪽으로, 셋째를 돌리면 첫째가 반대쪽으로, 넷째를 돌리면 둘째는 같은 쪽·셋째는 반대쪽으로 따라 돈다. 돌리는 순서는 결과와 상관없으니, 고리마다 "몇 칸 돌릴지"만 따지면 된다.',
+    ()=>{const n=[0,0,0,0];(solveRings(L2.st)||[]).forEach(([k,d])=>n[k]+=d);const nm=['첫째(가장 안쪽)','둘째','셋째','넷째(가장 바깥)'],ps=n.map((v,k)=>v?`${nm[k]} 고리를 ${v>0?'반시계':'시계'} 방향으로 ${Math.abs(v)}칸`:null).filter(Boolean);
+      return ps.length?'지금 놓인 상태에서는 '+ps.join(', ')+' 돌리면 네 홈이 모두 맨 위에 온다(순서는 상관없다). 그다음 핀을 중심까지 끌어내리자.':'네 홈이 모두 맨 위에 있다. 핀을 중심까지 끌어내리자.';}]},
   takeGearM:{view:'cubeRight',h:['오른쪽 면의 고리 문이 열렸다. 그 안을 들여다보자.','문 뒤 붉은 칸 안에 구리 톱니바퀴가 걸려 있다.','오른쪽 면에서 구리 톱니바퀴를 클릭해 집자.']},
-  findGearS:{view:'desk',h:['정면의 톱니열에는 톱니가 세 개 빠져 있다. 방 안에서 찾아보자.','서쪽 벽의 책상 위를 살펴보자.','책상 위, 램프 불빛 아래에 작은 톱니바퀴가 놓여 있다. 책상을 클릭해 다가간 뒤 집자.']},
+  findGearS:{view:'window',h:['정면의 톱니열에는 톱니가 세 개 빠져 있다. 방 안에서 찾아보자.','동쪽 벽의 창가를 살펴보자. 달빛이 무언가를 비추고 있다.','창가를 클릭해 다가간 뒤, 창턱 위에 놓인 작은 톱니바퀴를 집자.']},
   findGearL:{view:'desk',h:['톱니가 하나 더 필요하다. 아직 열어 보지 않은 곳이 있을 것이다.','책상에는 서랍이 하나 있다.','책상 서랍을 클릭(또는 드래그)해서 열고 안에 든 큰 톱니바퀴를 집자.']},
   gears:{view:'cubeFront',h:['정면의 빈 축 세 개에 톱니바퀴 세 개를 끼워, 크랭크의 힘이 출력축까지 이어지게 해야 한다.','축 사이의 간격이 서로 다르다. 이웃한 두 톱니는 이가 겹치지도, 떨어지지도 않고 딱 맞닿아야 한다. 간격이 넓은 곳에는 큰 톱니가 들어간다.','왼쪽 아래부터 Ⅰ축 = 중간(구리), Ⅱ축 = 큰 것, Ⅲ축 = 작은 것. 다 끼웠으면 크랭크를 잡고 시계 방향으로 원을 그리며 돌리자.']},
   takeCapsule:{view:'cubeFront',h:['정면의 셔터가 올라갔다. 그 안을 보자.','오른쪽 아래 칸 안에 황동 캡슐이 누워 있다.','정면 오른쪽 아래 칸의 캡슐을 클릭해 집자.']},
@@ -106,12 +110,12 @@ const HINTS={
   takeShaft:{view:'clock',h:['시계가 종을 치자 어딘가에서 무언가 열렸다.','괘종시계의 밑단을 보자. 서랍이 밀려 나와 있다.','괘종시계 밑단 서랍 속의 열쇠 몸통을 클릭해 집자.']},
   findBow:{view:'shelf',h:['열쇠 몸통에는 손잡이가 없다. 방 어딘가에 나머지 반쪽이 있을 것이다.','북쪽 벽 책장의 가운데 칸에 책이 아닌 것이 하나 놓여 있다.','책장의 미닫이 상자 뚜껑을 클릭(또는 옆으로 드래그)해 열고, 안의 열쇠 손잡이를 집자.']},
   combineKey:{view:null,h:['열쇠 몸통과 손잡이는 한 쌍이다.','인벤토리에서 물건 하나를 고른 뒤 다른 물건을 클릭하면 둘을 합칠 수 있다.','인벤토리에서 열쇠 몸통을 클릭해 고르고, 이어서 열쇠 손잡이를 클릭하면 변형 열쇠가 된다.']},
-  key:{view:'cubeBack',h:['상자의 뒷면에 열쇠 구멍이 있고, 그 위 명판에는 열쇠의 옆모습이 새겨져 있다.','변형 열쇠를 살펴보기(F)로 열고 날 네 개를 클릭하면 길이가 한 단씩 바뀐다. 명판의 점선 눈금(0~3)과 같은 모양으로 맞추자.','날의 길이를 손잡이 쪽부터 2 · 0 · 3 · 1 로 맞춘 뒤, 열쇠를 고른 채 뒷면의 열쇠 구멍을 클릭하자.']},
+  key:{view:'cubeBack',h:['상자의 뒷면에 열쇠 구멍이 있고, 그 위 명판에는 열쇠의 옆모습이 새겨져 있다.','변형 열쇠를 살펴보기(F)로 열고 날 네 개를 클릭하면 길이가 한 단씩 바뀐다. 명판의 점선 눈금(0~3)과 같은 모양으로 맞추자.','날의 길이를 손잡이 쪽부터 '+KEY_TARGET.join(' · ')+' 로 맞춘 뒤, 열쇠를 고른 채 뒷면의 열쇠 구멍을 클릭하자.']},
   takeHandle:{view:'cubeBack',h:['뒷면 아래쪽에서 서랍이 밀려 나왔다.','서랍 안 벨벳 위에 손잡이처럼 생긴 것이 놓여 있다.','뒷면 서랍 속의 짐벌 손잡이를 클릭해 집자.']},
   topSetup:{view:'cubeTop',h:['남은 것은 상자의 윗면이다. (상자를 보는 중에 ▲ 윗면 버튼)','유리 덮개 아래의 미로에는 굴릴 구슬과, 판을 기울일 손잡이가 필요하다.','윗면에서 강철 구슬을 고르고 미로를 클릭해 넣고, 짐벌 손잡이도 같은 식으로 꽂자. (구슬은 캡슐을 살펴보기에서 열어야 나온다)']},
   maze:{view:'cubeTop',h:['윗면을 누른 채 끌면 그 방향으로 판이 기울고 구슬이 굴러간다. 방향키/WASD로도 기울일 수 있다.','벽마다 틈은 하나뿐이고 막다른 칸막이도 있다. 바깥 길에서는 아래쪽으로 돌아 왼쪽 틈으로, 둘째 길에서는 위쪽으로 돌아 오른쪽 틈으로 가야 한다.','바깥 길: 아래로 반 바퀴 돌아 왼쪽(9시) 틈 → 둘째 길: 위로 돌아 오른쪽(3시 조금 위) 틈 → 셋째 길: 아래로 돌아 왼쪽 아래(8시) 틈 → 가운데 구멍. 살살 기울이면 쉽다.']},
   takeMaster:{view:'cubeCore',h:['상자가 열렸다. 한가운데를 보자.','솟아오른 받침 위, 빛나는 구슬 꼭대기의 꽂이에 태엽 열쇠가 꽂혀 있다.','상자 한가운데 받침에 꽂힌 태엽 열쇠를 클릭해 집자.']},
-  door:{view:'door',h:['이제 이 방을 나갈 차례다.','남쪽 벽의 문에는 네모난 태엽 구멍이 달린 자물쇠가 있다.','문에 다가가, 태엽 열쇠를 고른 채 문의 자물쇠를 클릭하자.']}};
+  door:{view:'door',h:['이제 이 방을 나갈 차례다.','남쪽 벽의 문에는 네모난 태엽 구멍이 달린 자물쇠가 있다.','문에 다가가 태엽 열쇠를 고른 채 자물쇠를 클릭해 꽂은 다음, 열쇠를 잡고 시계 방향으로 원을 그리며 두 바퀴 감자.']}};
 const got=id=>!!S.flags['got_'+id];
 function chainA(){if(!S.locks[1])return 'rings';if(!got('gearM'))return 'takeGearM';if(!S.locks[0]){if(!got('gearS'))return 'findGearS';if(!got('gearL'))return 'findGearL';return 'gears';}
   if(!got('capsule'))return 'takeCapsule';if(!got('ball'))return 'openCapsule';return null;}
@@ -122,9 +126,9 @@ function currentTask(){if(S.flags.finale)return got('masterKey')?'door':'takeMas
   if(a&&b){if(S.view==='cubeTop'&&(L5.hasBall||L5.hasHandle))return a;return(HINTS[b].view===S.view&&HINTS[a].view!==S.view)?b:a;}return a||b;}
 const hint={task:null,level:0,autoAt:0};
 function revealHint(auto){const t=currentTask();if(hint.task!==t){hint.task=t;hint.level=0;}
-  if(hint.level<3){hint.level++;S.hintsUsed++;}hint.autoAt=S.time;const txt=HINTS[t].h[hint.level-1];
+  if(hint.level<3){hint.level++;S.hintsUsed++;}hint.autoAt=S.time;const hv=HINTS[t].h[hint.level-1],txt=typeof hv==='function'?hv():hv;
   if(auto){toast('💡 '+txt);$('btnHint').classList.add('pulse');}renderHints();return txt;}
-function renderHints(){const t=hint.task;if(!t)return;$('hintList').innerHTML=HINTS[t].h.slice(0,hint.level).map((s,i)=>`<div class="h"><b>${i+1}단계</b>${s}</div>`).join('');
+function renderHints(){const t=hint.task;if(!t)return;$('hintList').innerHTML=HINTS[t].h.slice(0,hint.level).map((s,i)=>`<div class="h"><b>${i+1}단계</b>${typeof s==='function'?s():s}</div>`).join('');
   $('btnHintMore').style.display=hint.level>=3?'none':'';}
 function openHints(){$('btnHint').classList.remove('pulse');const t=currentTask();if(hint.task!==t||hint.level===0)revealHint(false);else renderHints();$('hintPanel').classList.remove('hidden');}
 function progress(tag){S.lastProgress=S.time;$('btnHint').classList.remove('pulse');if(hint.task&&hint.task!==currentTaskSafe()){hint.task=null;hint.level=0;$('hintPanel').classList.add('hidden');}}
@@ -195,7 +199,7 @@ $('btnHint').onclick=()=>{$('hintPanel').classList.contains('hidden')?openHints(
 $('btnHintMore').onclick=()=>revealHint(false);$('btnHintClose').onclick=()=>$('hintPanel').classList.add('hidden');
 $('btnSound').onclick=()=>{initAudio();setMuted(!muted);};$('btnHelp').onclick=()=>toast(S.touch?'왼쪽 아래 스틱으로 이동 · 화면을 끌어 둘러보기 · 탭으로 다가가기/조작 · 끌어서 돌리고 밀고 당기기 · 인벤토리 탭 후 대상 탭 = 사용 · 🔍 버튼으로 살펴보기(두 손가락 확대)':'WASD 이동 · 마우스를 움직여 둘러보기(Esc로 커서 꺼내기, 화면 클릭으로 복귀) · 숫자키로 물건 선택 · 클릭으로 다가가기/조작 · 드래그로 돌리고 밀고 당기기 · Esc/우클릭 물러나기 · 인벤토리 클릭 후 대상 클릭 = 사용 · F 살펴보기 · H 힌트');
 $('btnInspect').onclick=()=>openInspect(S.selected);$('btnDesel').onclick=()=>{S.selected=null;renderInv();};$('btnInsClose').onclick=()=>closeInspect();
-$('letter').onclick=()=>$('letter').classList.add('hidden');$('btnAgain').onclick=()=>location.reload();
+$('letter').onclick=()=>{if(performance.now()-letterAt<600)return;$('letter').classList.add('hidden');};   // 터치 직후 따라오는 클릭에 바로 닫히지 않게$('btnAgain').onclick=()=>location.reload();
 let hoverN=0;
 function hover(){if(++hoverN%3)return;let h=null;const play=S.started&&!S.ended;if(S.touch){$('label').classList.remove('on');return;}
   if(play&&!cam.fly&&!ptr.down){if(S.mode==='explore')h=isLocked()?pickAt(innerWidth/2,innerHeight/2):pickAt(ptr.x,ptr.y);else if(S.mode==='focus')h=pickAt(ptr.x,ptr.y);}
@@ -205,13 +209,21 @@ function hover(){if(++hoverN%3)return;let h=null;const play=S.started&&!S.ended;
   $('cross').classList.toggle('hot',!!h);canvas.style.cursor=S.mode==='inspect'?'grab':h?'pointer':(S.mode==='explore'?'crosshair':'default');}
 
 /* ───────────────────────── 엔딩 ───────────────────────── */
-function endSequence(){S.ended=true;S.flags.escaped=true;syncUI();$('label').classList.remove('on');const lk=doorS.lock;const kk=G(lk,.085,0,.14);const k=makeItem('masterKey');k.rotation.x=PI/2;kk.add(k);
-  SFX.slide();tween(.7,t=>kk.position.z=.14-.05*t,E.io,()=>{SFX.click();for(let i=0;i<14;i++)after(i*.16,()=>SFX.ratchet());
-    tween(2.4,t=>{kk.rotation.z=-t*TAU*2;doorS.g1.rotation.z=t*TAU;doorS.g2.rotation.z=.2-t*TAU*1.333;doorS.bolt.position.x=-.2+t*.07;},E.io,()=>{SFX.clunk();SFX.grand();
+// 문: 열쇠를 꽂은 뒤, 플레이어가 직접 시계 방향으로 감아야 빗장이 풀린다
+function insertDoorKey(){doorS.keyIn=true;doorS.wind=0;const lk=doorS.lock,kk=G(lk,.085,0,.14);doorS.kk=kk;const k=makeItem('masterKey');k.rotation.x=PI/2;kk.add(k);hitProxy(kk,sph(.075,10),0,0,.03);
+  SFX.slide();tween(S.fast?.01:.7,t=>kk.position.z=.14-.05*t,E.io,()=>{SFX.click();toast('태엽 열쇠가 자물쇠에 꼭 맞게 들어갔다. 열쇠를 잡고 시계 방향으로 원을 그리며 감아 보자.');
+    reg('doorKey',kk,{view:'door',label:'태엽 열쇠 — 잡고 시계 방향으로 감는다',enabled:()=>!S.ended,click(){toast('열쇠를 누른 채 시계 방향으로 원을 그리며 돌려야 태엽이 감긴다.');},
+      dragStart(ray){const p=rayLocal(ray,lk,.1);this.a=p?Math.atan2(p.y,p.x-.085):0;},
+      drag(ray){const p=rayLocal(ray,lk,.1);if(!p)return;const a=Math.atan2(p.y,p.x-.085),d=clamp(wrapPi(a-this.a),-.6,.6);this.a=a;doorWind(d);}});progress('keyIn');});}
+function doorWind(d){if(S.ended||!doorS.keyIn||!d)return;const np=doorS.wind-d/(TAU*2);
+  if(np<0&&doorS.wind<=0){if(S.time-(doorS.jamT===undefined?-9:doorS.jamT)>.8){doorS.jamT=S.time;SFX.deny();toast('이쪽으로는 감기지 않는다. 시계 방향으로 돌려 보자.');}return;}
+  const t=doorS.wind=clamp(np,0,1);doorS.kk.rotation.z=-t*TAU*2;doorS.g1.rotation.z=t*TAU;doorS.g2.rotation.z=.2-t*TAU*1.333;doorS.bolt.position.x=-.2+t*.07;
+  const tk=Math.floor(t*36);if(tk!==doorS.tk){doorS.tk=tk;SFX.ratchet();}if(t>=1)doorOpen();}
+function doorOpen(){S.ended=true;S.flags.escaped=true;syncUI();$('label').classList.remove('on');SFX.clunk();SFX.grand();
       doorS.out.visible=true;scene.fog.density=.012;
       tween(3.2,t=>{doorS.leaf.rotation.y=-t*1.85;doorS.light.intensity=t*70;gradePass.uniforms.white.value=t*.1;},E.io,()=>{
         for(let i=0;i<7;i++)after(i*.5,()=>SFX.step());                      // 문턱을 넘어 밖으로 걸어 나간다
-        flyTo([0,1.6,5.4],[0,1.75,14],62,3.8);tween(3.8,t=>{gradePass.uniforms.white.value=.1+.9*Math.pow(t,2.6);},E.lin,showEnding);});});});}
+        flyTo([0,1.6,5.4],[0,1.75,14],62,3.8);tween(3.8,t=>{gradePass.uniforms.white.value=.1+.9*Math.pow(t,2.6);},E.lin,showEnding);});}
 function fmt(t){const s=Math.floor(t);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 function showEnding(){$('endTime').textContent=fmt(S.time);$('endHints').textContent=S.hintsUsed;const m=S.time/60,h=S.hintsUsed;
   $('endRank').textContent=h===0&&m<=9?'명장':h<=3&&m<=13?'장인':h<=8?'직공':'견습';$('ending').classList.remove('hidden');if(!S.fast)requestAnimationFrame(()=>$('ending').classList.add('on'));}
@@ -264,13 +276,9 @@ function solveSlide(){const init=SLIDE_INIT.map(([id,dir,r,c,len])=>({id,dir,r,c
   while(q.length){const nq=[];for(const ps of q){const ki=ps.findIndex(p=>p.id==='K');if(ps[ki].c===3){const path=[];let k=key(ps);while(seen.get(k)){const e=seen.get(k);path.unshift(e.mv);k=e.prev;}return path;}
       ps.forEach((p,i)=>{const [lo,hi]=l3Range(p,ps),cur=p.dir==='h'?p.c:p.r;for(let n=lo;n<=hi;n++){if(n===cur)continue;const np=ps.map(x=>({...x}));if(p.dir==='h')np[i].c=n;else np[i].r=n;
         const k=key(np);if(!seen.has(k)){seen.set(k,{prev:key(ps),mv:[p.id,n]});nq.push(np);}}});}q=nq;}return null;}
-function solveRings(start){const ops=[[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]],m=v=>((v%8)+8)%8;const ap=(s,[k,d])=>k===2?[m(s[0]-d),m(s[1]-d),m(s[2]+d)]:k===1?[m(s[0]+d),m(s[1]+d),s[2]]:[m(s[0]+d),s[1],s[2]];
-  const seen=new Map([[start.join(),null]]);let q=[start];while(q.length){const nq=[];for(const s of q){if(!s[0]&&!s[1]&&!s[2]){const path=[];let k=s.join();while(seen.get(k)){const e=seen.get(k);path.unshift(e.op);k=e.prev;}return path;}
-    for(const op of ops){const n=ap(s,op);if(!seen.has(n.join())){seen.set(n.join(),{prev:s.join(),op});nq.push(n);}}}q=nq;}return null;}
 function selfTest(){const R=[];const T=(name,ok,detail='')=>R.push({name,ok:!!ok,detail});
   const sp=solveSlide();T('미끄럼 빗장 풀이 존재',sp&&sp.length>=6,sp?`최소 ${sp.length}수`:'풀이 없음');
-  let allR=true;for(let a=0;a<8&&allR;a++)for(let b=0;b<8&&allR;b++)for(let c=0;c<8;c++)if(!solveRings([a,b,c])){allR=false;break;}
-  const rp=solveRings(RING_INIT);T('세 겹 고리 풀이 존재',allR&&rp&&rp.length>0,rp?`최소 ${rp.length}칸 회전`:'');
+  const rp=solveRings(RING_INIT);T('네 겹 고리 풀이 존재',ringReach()===4096&&rp&&rp.length>0,rp?`최소 ${rp.length}칸 회전`:'');
   const ids=['gearS','gearM','gearL'],perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];let good=[];
   for(const p of perms){const r=[GFIX_R,...p.map(i=>GEAR[ids[i]].r),GFIX_R];let ok=true;for(let i=0;i<4;i++)if(Math.abs(Math.hypot(GP[i+1][0]-GP[i][0],GP[i+1][1]-GP[i][1])-(r[i]+r[i+1]))>.004)ok=false;
     for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)if(Math.hypot(GP[j][0]-GP[i][0],GP[j][1]-GP[i][1])<r[i]+r[j]-.004)ok=false;if(ok)good.push(p.map(i=>ids[i]).join());}
@@ -331,7 +339,8 @@ function autoTest(){const log=[];const ok=(c,m)=>{log.push((c?'✓ ':'✗ ')+m);
       L5.tx=clamp(dx*9-L5.vx*1.1,-.12,.12);L5.ty=clamp(dy*9-L5.vy*1.1,-.12,.12);update(1/60);steps++;}
     ok(L5.solved,`미로: 실제 물리로 구슬 골인 (${(steps/60).toFixed(1)}초)`);adv(1.5);ok(S.locks[4],'자물쇠 5 해제');
     adv(9);ok(S.flags.coreOpen,'피날레: 상자 개방');click('pick_masterKey');ok(S.inv.includes('masterKey'),'태엽 열쇠 획득');
-    use('masterKey','doorLock');adv(13);ok(camera.position.z>4.5,'엔딩: 문밖으로 걸어 나감');ok(S.flags.escaped&&!$('ending').classList.contains('hidden'),'탈출 성공');
+    use('masterKey','doorLock');adv(1.5);ok(doorS.keyIn&&!S.ended,'문: 열쇠를 꽂기만 해서는 열리지 않음');doorWind(.5);ok(doorS.wind===0,'문: 반대 방향으로는 감기지 않음');
+    for(let i=0;i<200&&!S.ended;i++)doorWind(-.2);ok(S.ended,'문: 열쇠를 직접 두 바퀴 감아야 열림');adv(13);ok(camera.position.z>4.5,'엔딩: 문밖으로 걸어 나감');ok(S.flags.escaped&&!$('ending').classList.contains('hidden'),'탈출 성공');
     ok(S.inv.length===0,'남은 물건 없음 (모든 물건이 쓰임)');
   }catch(e){log.push('✗ '+e.message);S.fast=false;return {pass:false,log,ms:performance.now()-t0};}
   S.fast=false;$('ending').classList.add('on');return {pass:true,log,ms:Math.round(performance.now()-t0),simTime:fmt(S.time),moves:S.moves};}
@@ -342,7 +351,7 @@ const verify=selfTest();const vOK=verify.every(r=>r.ok);
 console.log('%c[자체 검증]','color:#d9b46a',verify);
 $('verify').textContent=(vOK?'✓ 퍼즐 자체 검증 통과 ':'✗ 자체 검증 실패 ')+verify.filter(r=>r.ok).length+'/'+verify.length+' — '+verify.filter(r=>r.detail).map(r=>r.detail).slice(0,2).join(' · ');
 $('verify').classList.toggle('bad',!vOK);
-window.__game={lockState:()=>({lockFail,locked:isLocked()}),doorS,render(){composer.render(0);},hover(){hoverN=2;hover();},iCamZ:()=>iCam.position.z,hint,ins,ptr,cam,S,IT,L1,L2,L3,L4,L5,VIEWS,player,camera,selfTest,autoTest,enterFocus,exitFocus,openInspect,addItem,activate,deskS,boxS,clockS,solveSlide,solveRings,update,
+window.__game={KEY_TARGET,doorWind,lockState:()=>({lockFail,locked:isLocked()}),doorS,render(){composer.render(0);},hover(){hoverN=2;hover();},iCamZ:()=>iCam.position.z,hint,ins,ptr,cam,S,IT,L1,L2,L3,L4,L5,VIEWS,player,camera,selfTest,autoTest,enterFocus,exitFocus,openInspect,addItem,activate,deskS,boxS,clockS,solveSlide,solveRings,update,
   screenOf(id){const o=typeof id==='string'?IT[id].obj:id;o.updateWorldMatrix(true,false);const p=o.getWorldPosition(V3()).project(camera);return [Math.round((p.x+1)/2*innerWidth),Math.round((1-p.y)/2*innerHeight)];}};
 update(0);composer.render(0);
 {$('fade').style.opacity=0;const b=$('btnStart');b.disabled=false;b.textContent='시 작 하 기';requestAnimationFrame(frame);

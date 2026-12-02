@@ -3,8 +3,18 @@ const GEAR={gearS:{r:.035,N:14,name:'작은 톱니바퀴'},gearM:{r:.05,N:20,nam
 const GP=(()=>{const p=[[-.16,-.13]];const add=(d,a)=>{const q=p[p.length-1];p.push([q[0]+d*Math.cos(a*DEG),q[1]+d*Math.sin(a*DEG)]);};
   add(.09,60);add(.12,20);add(.105,50);add(.075,-10);return p;})();   // 구동축, 빈 축 3개, 출력축
 const GFIX_R=.04,GFIX_N=16;
-const KEY_TARGET=[2,0,3,1];
-const RING_INIT=[3,6,5];                       // 안쪽, 가운데, 바깥
+// 열쇠 도안은 게임을 켤 때마다 새로 정해진다 (날 네 개, 눈금 0~3, 서로 다른 값이 셋 이상)
+const KEY_TARGET=(()=>{for(;;){const t=[0,0,0,0].map(()=>Math.floor(Math.random()*4));if(new Set(t).size>=3)return t;}})();
+// 고리 연동표: k번 고리를 돌리면 [고리, 방향]들이 함께 돈다 (0 = 가장 안쪽 … 3 = 가장 바깥)
+//   첫째→넷째(같은 쪽) · 둘째→셋째(같은 쪽) · 셋째→첫째(반대쪽) · 넷째→둘째(같은 쪽)·셋째(반대쪽)
+const RING_LINK=[[[0,1],[3,1]],[[1,1],[2,1]],[[2,1],[0,-1]],[[3,1],[2,-1],[1,1]]];
+const ringMove=(s,k,d)=>{const n=s.slice();for(const [r,sg] of RING_LINK[k])n[r]=(((n[r]+sg*d)%8)+8)%8;return n;};
+const ringEnc=s=>s[0]|s[1]<<3|s[2]<<6|s[3]<<9,ringDec=c=>[c&7,c>>3&7,c>>6&7,c>>9&7];
+function solveRings(start){const prev=new Int32Array(4096).fill(-1),op=new Int8Array(4096),s0=ringEnc(start);prev[s0]=s0;let q=[s0];   // 너비 우선 탐색: 최단 회전 순서
+  while(q.length){const nq=[];for(const c of q){if(c===0){const p=[];let x=c;while(x!==s0){p.unshift([op[x]>>1,op[x]&1?-1:1]);x=prev[x];}return p;}
+    const s=ringDec(c);for(let k=0;k<4;k++)for(const d of [1,-1]){const n=ringEnc(ringMove(s,k,d));if(prev[n]<0){prev[n]=c;op[n]=k<<1|(d<0?1:0);nq.push(n);}}}q=nq;}return null;}
+function ringReach(){const seen=new Uint8Array(4096);seen[0]=1;let q=[0],n=1;while(q.length){const nq=[];for(const c of q){const s=ringDec(c);for(let k=0;k<4;k++)for(const d of [1,-1]){const m=ringEnc(ringMove(s,k,d));if(!seen[m]){seen[m]=1;n++;nq.push(m);}}}q=nq;}return n;}
+const RING_INIT=(()=>{for(let i=0;i<300;i++){const s=[0,0,0,0].map(()=>1+Math.floor(Math.random()*7)),p=solveRings(s);if(p&&p.length>=8&&p.length<=13)return s;}return [3,6,5,2];})();
 const SLIDE_INIT=[ // id, 가로(h)/세로(v), 행, 열, 길이
   ['K','h',2,0,2],['A','v',1,2,2],['B','h',0,1,2],['D','v',1,3,2],['E','v',2,4,2],['F','v',0,4,2],['C','h',3,2,2],['G','v',3,0,2],['I','h',4,1,2],['H','h',4,3,2]];
 const MAZE={Ro:.185,rings:[{R:.14,gap:180},{R:.095,gap:20},{R:.05,gap:200}],radials:[{a:90,r0:.14,r1:.185},{a:270,r0:.095,r1:.14},{a:110,r0:.05,r1:.095}],
@@ -37,6 +47,9 @@ const obstacles=[]; // {x0,x1,z0,z1} 또는 {cx,cz,r}
   const fr=MAT.ebony;M(rbox(1.16,.1,.08,.02),fr,win,0,.78,0);M(rbox(1.2,.08,.14,.02),fr,win,0,-.78,.02);M(rbox(.1,1.6,.08,.02),fr,win,-.53,0,0);M(rbox(.1,1.6,.08,.02),fr,win,.53,0,0);
   M(rbox(.035,1.5,.04,.01),fr,win,0,0,0);M(rbox(1.0,.035,.04,.01),fr,win,0,.2,0);M(rbox(1.0,.035,.04,.01),fr,win,0,-.3,0);
   M(rbox(1.0,1.5,.006,.001,1),MAT.glass,win,0,0,.012,false);
+  M(rbox(1.24,.035,.24,.012),fr,win,0,-.735,.07);                                   // 넓은 창턱
+  reg('windowSill',hitProxy(win,rbox(1.0,1.36,.02,.004,1),0,.06,.0),{view:'window',label:'달빛 드는 창가',click(){toast('창밖은 깊은 밤이다. 달빛이 창턱 위를 비추고 있다.');}});
+  {const gs=gearMesh(GEAR.gearS.r,GEAR.gearS.N,.012,MAT.brassB,5);gs.position.set(.2,-.709,.09);gs.rotation.set(-PI/2,0,.4);win.add(gs);regPickup('gearS',gs,'window',null,.045);}
   const moon=new THREE.SpotLight(0x8fb0ff,30,14,.21,.45,1.2);moon.position.set(7.2,4.6,2.6);moon.target.position.set(-.6,0,.2);
   moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.near=3;moon.shadow.camera.far=13;moon.shadow.bias=-.0004;scene.add(moon,moon.target);
 }
@@ -117,8 +130,6 @@ const desk=G(scene,-2.55,0,-.3);const deskS={open:0,target:0};
   function setDrawer(v){deskS.target=v;SFX.wood();if(v)progress('drawer');}
   desk.userData.setDrawer=setDrawer;
   // 물건: 작은 톱니(책상 위), 큰 톱니(서랍 속)
-  const gs=gearMesh(GEAR.gearS.r,GEAR.gearS.N,.012,MAT.brassB,5);gs.position.set(.17,.829,-.14);gs.rotation.set(-PI/2,0,.4);desk.add(gs);
-  regPickup('gearS',gs,'desk',null,.035);
   const gl=gearMesh(GEAR.gearL.r,GEAR.gearL.N,.012,MAT.brass,6);gl.position.set(-.02,-.034,.05);gl.rotation.set(-PI/2,0,.2);dr.add(gl);
   regPickup('gearL',gl,'desk',()=>deskS.open>.55,.07);
   obstacles.push({x0:-3.2,x1:-2.0,z0:-1.25,z1:.65});
@@ -296,8 +307,8 @@ const doorG=G(scene,0,0,2.975);doorG.rotation.y=PI;const doorS={open:false};
   M(rbox(.016,.016,.01,.001,1),MAT.black,lk,.085,0,.024,false);
   doorS.bolt=M(rbox(.12,.03,.016,.004),MAT.steel,lk,-.2,-.0,.0);
   hitProxy(lk,rbox(.4,.26,.06,.01,1),0,0,.02);
-  reg('doorLock',lk,{view:'door',label:'문의 태엽 자물쇠',click(){toast('문은 굳게 잠겨 있다. 네모난 태엽 구멍이 있다 — 상자 속에 든 것이 필요하다.');},
-    use(id){if(id!=='masterKey')return false;removeItem('masterKey');endSequence();return true;}});
+  reg('doorLock',lk,{view:'door',label:'문의 태엽 자물쇠',enabled:()=>!doorS.keyIn,click(){toast('문은 굳게 잠겨 있다. 네모난 태엽 구멍이 있다 — 상자 속에 든 것이 필요하다.');},
+    use(id){if(id!=='masterKey')return false;removeItem('masterKey');insertDoorKey();return true;}});
   reg('doorBody',hitProxy(L,rbox(1.0,2.1,.04,.01,1),0,1.1,.03),{view:'door',label:'잠긴 문',click(){toast('밀어도 당겨도 꿈쩍하지 않는다.');SFX.rattle();}});
   // 문 밖: 새벽의 길 (문이 열릴 때 보이기 시작)
   const out=G(scene);out.visible=false;doorS.out=out;const B=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false},o));

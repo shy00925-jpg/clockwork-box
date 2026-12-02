@@ -33,7 +33,7 @@ export const steps = {
   },
   rings() {
     document.getElementById('btnR').click(); QA.pump(1.3); QA.ok(S.view === 'cubeRight', '▶ 버튼으로 오른쪽 면');
-    const F = G.IT.plateRight.obj, RR = [.075, .114, .153];
+    const F = G.IT.plateRight.obj, RR = G.L2.rmid;
     const peg = () => { const pp = []; for (let i = 0; i <= 10; i++)pp.push(QA.proj(F, 0, .195 - .195 * i / 10, .03)); QA.drag(pp); };
     peg(); QA.pump(.6); QA.ok(!G.L2.solved && Math.abs(G.L2.peg - .195) < 1e-3, '막힌 핀은 되돌아옴');
     for (const [k, d] of G.solveRings(G.L2.st)) { const a0 = G.L2.ang[k] - Math.PI / 2, pts = []; for (let i = 0; i <= 6; i++) { const a = a0 + d * Math.PI / 4 * i / 6; pts.push(QA.proj(F, Math.cos(a) * RR[k], Math.sin(a) * RR[k], .012)); }
@@ -45,11 +45,12 @@ export const steps = {
     QA.face(.953, -.25); QA.clickIt('deskTop'); QA.pump(1.3); QA.ok(S.view === 'desk', '책상 접근');
     const before = G.deskS.target; QA.clickIt('deskTop', .1, 0, .3); QA.pump(.5); QA.ok(G.deskS.target === before, '책상 상판 클릭이 서랍을 관통해 조작하지 않음');
     QA.clickIt('pick_gearL'); QA.pump(.5); QA.ok(!S.inv.includes('gearL'), '닫힌 서랍 속 톱니는 집을 수 없음');
-    QA.clickIt('pick_gearS'); QA.pump(.6); QA.ok(S.inv.includes('gearS'), '작은 톱니 집기');
+    QA.ok(!G.IT.pick_gearS.obj.parent || G.IT.pick_gearS.view === 'window', '작은 톱니는 책상이 아니라 창가에 있음');
     const p = QA.proj(G.IT.deskDrawer.obj, .262, 0, 0); QA.drag([p, [p[0], p[1] + 60], [p[0], p[1] + 140], [p[0], p[1] + 220]]); QA.pump(1.5); QA.ok(G.deskS.open > .9, '서랍 드래그로 열기: ' + G.deskS.open.toFixed(2));
     QA.clickIt('pick_gearL'); QA.pump(.6); QA.ok(S.inv.includes('gearL'), '큰 톱니 집기');
-    QA.clickIt('letter'); QA.ok(!document.getElementById('letter').classList.contains('hidden'), '편지 열림'); document.getElementById('letter').click();
+    QA.clickIt('letter'); QA.ok(!document.getElementById('letter').classList.contains('hidden'), '편지 열림'); document.getElementById('letter').click(); QA.ok(!document.getElementById('letter').classList.contains('hidden'), '편지: 연 직후의 클릭(터치 잔상)에는 닫히지 않음'); QA.key('Escape'); QA.ok(document.getElementById('letter').classList.contains('hidden'), '편지: Esc로 닫힘');
     QA.exit(); G.player.yaw = 1.2; G.player.pitch = .0; QA.pump(.2); QA.clickIt('blueprint'); QA.pump(1.3); QA.ok(S.view === 'blueprint', '도면 접근');
+    QA.face(-Math.PI / 2, -.12, 1.5, 1.3); QA.clickIt('windowSill'); QA.pump(1.3); QA.ok(S.view === 'window', '창가 접근'); QA.clickIt('pick_gearS'); QA.pump(.6); QA.ok(S.inv.includes('gearS'), '창턱의 작은 톱니 집기');
   },
   gears() {
     QA.face(.32, -.12); QA.clickIt('plateFront'); QA.pump(1.3); QA.ok(S.view === 'cubeFront', '정면 접근');
@@ -98,7 +99,8 @@ export const steps = {
     // 날 클릭 (살펴보기 장면의 화면 좌표 계산)
     const tan = Math.tan(18 * Math.PI / 180), asp = innerWidth / innerHeight, teeth = G.ins.model.userData.key.userData.teeth, V = teeth[0].position.constructor;
     const scr = t => { const w = t.getWorldPosition(new V()); const dz = G.iCamZ() - w.z; return [(w.x / dz / (tan * asp) + 1) / 2 * innerWidth, (1 - w.y / dz / tan) / 2 * innerHeight]; };
-    G.render(); const tgt = [2, 0, 3, 1];
+    G.render(); const tgt = G.KEY_TARGET;
+    { const q = scr(teeth[0]); QA.click(q[0] + 3, q[1] - 14); QA.pump(.3); QA.ok(S.keyTeeth[0] === 1, '날 위쪽(몸통 부근)을 눌러도 날이 조작됨'); }
     teeth.forEach((t, i) => { for (let k = 0; k < 8 && S.keyTeeth[i] !== tgt[i]; k++) { G.render(); const q = scr(t); QA.click(q[0], q[1]); QA.pump(.3); } });
     QA.ok(S.keyTeeth.join() === tgt.join(), '날 클릭으로 모양 변형: ' + S.keyTeeth.join());
     QA.key('Escape'); QA.exit();
@@ -129,7 +131,10 @@ export const steps = {
     QA.clickIt('pick_masterKey'); QA.pump(.6); QA.ok(S.inv.includes('masterKey'), '태엽 열쇠 집기');
     QA.face(2.31, -.15); QA.clickIt('doorLock'); QA.pump(1.3); QA.ok(S.view === 'door', '문 접근');
     QA.clickIt('doorLock'); QA.ok(!S.ended, '열쇠를 고르지 않고 자물쇠 클릭 → 변화 없음');
-    QA.sel('masterKey'); QA.clickIt('doorLock'); QA.pump(5); QA.ok(G.doorS.out.visible && Math.abs(G.doorS.leaf.rotation.y) > 1, '문이 열리고 바깥 풍경이 보임'); QA.pump(8); QA.ok(G.camera.position.z > 4.5, '문밖으로 걸어 나감: z=' + G.camera.position.z.toFixed(2)); QA.ok(S.flags.escaped && !document.getElementById('ending').classList.contains('hidden'), '탈출 엔딩');
+    QA.sel('masterKey'); QA.clickIt('doorLock'); QA.pump(3); QA.ok(G.doorS.keyIn && !S.ended && !G.doorS.out.visible, '열쇠를 꽂기만 해서는 문이 열리지 않음');
+    const lk = G.IT.doorLock.obj, circ = (turns, dir) => { const pts = [], n = Math.round(turns * 30); for (let i = 0; i <= n; i++) { const a = dir * i / 30 * Math.PI * 2; pts.push(QA.proj(lk, .085 + Math.cos(a) * .035, Math.sin(a) * .035, .1)); } return pts; };
+    QA.drag(circ(.5, 1)); QA.ok(G.doorS.wind === 0, '문 열쇠: 반대 방향은 감기지 않음'); QA.drag(circ(1, -1)); QA.ok(G.doorS.wind > .4 && !S.ended, '문 열쇠: 한 바퀴 감음 ' + G.doorS.wind.toFixed(2)); QA.drag(circ(1.2, -1)); QA.ok(S.ended, '문 열쇠: 두 바퀴 감자 빗장이 풀림');
+    QA.pump(5); QA.ok(G.doorS.out.visible && Math.abs(G.doorS.leaf.rotation.y) > 1, '문이 열리고 바깥 풍경이 보임'); QA.pump(8); QA.ok(G.camera.position.z > 4.5, '문밖으로 걸어 나감: z=' + G.camera.position.z.toFixed(2)); QA.ok(S.flags.escaped && !document.getElementById('ending').classList.contains('hidden'), '탈출 엔딩');
   },
 };
 steps.hints = function () {
@@ -138,7 +143,7 @@ steps.hints = function () {
   QA.pump(25); QA.ok(hb.classList.contains('pulse') && G.hint.level === 1 && /^💡/.test(document.getElementById('toast').textContent), '2분 정체 → 1단계 힌트 자동 제공: ' + document.getElementById('toast').textContent.slice(0, 30));
   QA.pump(80); QA.ok(G.hint.level === 2, '추가 정체 → 2단계 힌트'); QA.pump(80); QA.ok(G.hint.level === 3, '추가 정체 → 3단계 힌트'); QA.pump(200); QA.ok(G.hint.level === 3 && S.hintsUsed === 3, '3단계 이후 더 늘지 않음');
   hb.click(); QA.ok(!document.getElementById('hintPanel').classList.contains('hidden') && document.querySelectorAll('#hintList .h').length === 3, '힌트 패널에 3단계 모두 표시'); document.getElementById('btnHintClose').click();
-  QA.face(.953, -.25); QA.clickIt('deskTop'); QA.pump(1.3); QA.clickIt('pick_gearS'); QA.pump(.6); QA.ok(!hb.classList.contains('pulse'), '진전 시 힌트 알림 해제');
+  QA.face(-Math.PI / 2, -.12, 1.5, 1.3); QA.clickIt('windowSill'); QA.pump(1.3); QA.clickIt('pick_gearS'); QA.pump(.6); QA.ok(!hb.classList.contains('pulse'), '진전 시 힌트 알림 해제');
   hb.click(); const t1 = document.querySelector('#hintList .h').textContent; QA.ok(G.hint.task === 'rings' && G.hint.level >= 1, '현재 진행 단계에 맞는 힌트: ' + G.hint.task); document.getElementById('btnHintClose').click();
   QA.exit(); QA.face(.32, -.12); QA.clickIt('plateFront'); QA.pump(1.3); document.getElementById('btnL').click(); QA.pump(1.3); hb.click(); QA.ok(G.hint.task === 'slide', '보고 있는 면에 맞춰 힌트 전환: ' + G.hint.task); document.getElementById('btnHintClose').click();
 };

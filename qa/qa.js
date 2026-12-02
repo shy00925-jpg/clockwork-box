@@ -92,7 +92,7 @@ export const steps = {
   key() {
     QA.face(0, -.1, -1.15, -1.0); QA.clickIt('shelfBody'); QA.pump(1.3); QA.ok(S.view === 'shelf', '책장 접근');
     QA.clickIt('pick_keyBow'); QA.pump(.4); QA.ok(!S.inv.includes('keyBow'), '닫힌 상자 속 손잡이는 집을 수 없음');
-    const p = QA.proj(G.IT.boxLid.obj, .09, .02, 0); QA.drag([p, [p[0] + 60, p[1]], [p[0] + 130, p[1]], [p[0] + 200, p[1]]]); QA.pump(1); QA.ok(G.boxS.open > .9, '상자 뚜껑 드래그로 열기: ' + G.boxS.open.toFixed(2));
+    const p = QA.proj(G.IT.boxLid.obj, .09, .02, 0); QA.drag([p, [p[0] + 60, p[1]], [p[0] + 130, p[1]], [p[0] + 200, p[1]]]); QA.pump(1.5); QA.ok(G.boxS.open > .9, '상자 뚜껑 드래그로 열기: ' + G.boxS.open.toFixed(2)); QA.ok(G.camera.position.y > 1.55 && G.camera.position.z < -2.2, '뚜껑을 열면 상자 안을 내려다보는 시점으로 이동');
     QA.clickIt('pick_keyBow'); QA.pump(.6); QA.ok(S.inv.includes('keyBow'), '열쇠 손잡이 집기');
     QA.sel('keyBow'); QA.sel('keyShaft'); QA.pump(.2); QA.ok(S.inv.includes('morphKey') && !S.inv.includes('keyShaft') && !S.inv.includes('keyBow'), '결합 → 변형 열쇠'); QA.ok(S.mode === 'inspect' && G.ins.id === 'morphKey', '결합 후 살펴보기 열림');
     // 날 클릭 (살펴보기 장면의 화면 좌표 계산)

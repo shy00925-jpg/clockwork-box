@@ -5,7 +5,7 @@ const VIEWS={
   cubeTop:{pos:[0,CY+1.12,.52],tgt:[0,CY+.2,-.02]},cubeCore:{pos:[0,CY+.46,1.5],tgt:[0,CY+.16,0]},
   desk:{pos:[-1.3,1.72,-.3],tgt:[-2.2,.8,-.3]},blueprint:{pos:[-1.72,1.66,-.3],tgt:[-2.97,1.66,-.3]},
   clock:{pos:[.34,1.2,-1.3],tgt:[2.74,.9,-1.3]},shelf:{pos:[-1.15,1.36,-1.98],tgt:[-1.15,1.09,-2.78]},
-  chart:{pos:[1.15,1.72,-1.85],tgt:[1.15,1.72,-2.97]},door:{pos:[0,1.3,1.7],tgt:[0,1.14,2.97]}};
+  chart:{pos:[1.15,1.72,-1.85],tgt:[1.15,1.72,-2.97]},shelfIn:{pos:[-1.2,1.6,-2.36],tgt:[-1.17,1.045,-2.775]},door:{pos:[0,1.3,1.7],tgt:[0,1.14,2.97]}};
 const ORBIT=['cubeFront','cubeRight','cubeBack','cubeLeft'];
 const player={x:.9,z:2.15,yaw:.32,pitch:-.12,walk:0,step:0};
 const cam={tgt:V3(0,CY,0),fly:null,lastSide:'cubeFront',fovBase:62};
@@ -29,7 +29,7 @@ function flyTo(pos,tgt,fov,dur,done){const p0=camera.position.clone(),t0=cam.tgt
     cam.tgt.lerpVectors(t0,t1,t);camera.lookAt(cam.tgt);setFov(lerp(f0,fov,t));},E.io,()=>{cam.fly=null;done&&done();});}
 function enterFocus(v){if(!VIEWS[v])return;if(S.mode==='explore'){_d.set(0,0,-1).applyQuaternion(camera.quaternion);cam.tgt.copy(camera.position).addScaledVector(_d,1.5);}
   if(isLocked())document.exitPointerLock();S.mode='focus';S.view=v;if(ORBIT.includes(v))cam.lastSide=v;L5.tx=L5.ty=L5.kx=L5.ky=0;
-  flyTo(VIEWS[v].pos,VIEWS[v].tgt,v.startsWith('cube')?40:46,S.fast?.05:.95);syncUI();}
+  const vv=v==='shelf'&&boxS.target>.5?VIEWS.shelfIn:VIEWS[v];flyTo(vv.pos,vv.tgt,v.startsWith('cube')?40:46,S.fast?.05:.95);syncUI();}
 function exitFocus(){if(S.mode!=='focus')return;S.mode='explore';S.view=null;L5.tx=L5.ty=L5.kx=L5.ky=0;
   const p=[player.x,1.6,player.z],cp=Math.cos(player.pitch);const t=[p[0]-Math.sin(player.yaw)*cp*1.5,p[1]+Math.sin(player.pitch)*1.5,p[2]-Math.cos(player.yaw)*cp*1.5];
   flyTo(p,t,62,S.fast?.05:.8);syncUI();lockMouse();}
@@ -92,7 +92,7 @@ function inspectClick(x,y){const rc=new THREE.Raycaster();rc.setFromCamera(new T
 
 /* ───────────────────────── 힌트 ───────────────────────── */
 const HINTS={
-  rings:{view:'cubeRight',h:['상자의 오른쪽 면으로 가 보자. 세 겹의 고리마다 홈이 하나씩 파여 있고, 맨 위에는 붉은 보석이 박힌 미끄럼 핀이 있다.','고리들은 서로 맞물려 있다. 바깥 고리를 돌리면 안의 두 고리가 반대 방향으로 따라 돌고, 가운데 고리는 안쪽 고리를 끌고 돈다. 안쪽 고리만 홀로 돈다. (북쪽 벽의 도해 참고)','바깥 → 가운데 → 안쪽 순서로 한 고리씩 홈을 맨 위에 맞춘 다음, 핀을 중심까지 끌어내리면 열린다.']},
+  rings:{view:'cubeRight',h:['상자의 오른쪽 면으로 가 보자. 세 겹의 고리마다 홈이 하나씩 파여 있고, 맨 위에는 붉은 보석이 박힌 미끄럼 핀이 있다.','고리들은 서로 맞물려 있다. 바깥 고리를 돌리면 안의 두 고리가 반대 방향으로 따라 돌고, 가운데 고리는 안쪽 고리를 끌고 돈다. 안쪽 고리만 홀로 돈다. 하나씩 돌려 보며 어느 고리가 따라 움직이는지 확인해 보자.','바깥 → 가운데 → 안쪽 순서로 한 고리씩 홈을 맨 위에 맞춘 다음, 핀을 중심까지 끌어내리면 열린다.']},
   takeGearM:{view:'cubeRight',h:['오른쪽 면의 고리 문이 열렸다. 그 안을 들여다보자.','문 뒤 붉은 칸 안에 구리 톱니바퀴가 걸려 있다.','오른쪽 면에서 구리 톱니바퀴를 클릭해 집자.']},
   findGearS:{view:'desk',h:['정면의 톱니열에는 톱니가 세 개 빠져 있다. 방 안에서 찾아보자.','서쪽 벽의 책상 위를 살펴보자.','책상 위, 램프 불빛 아래에 작은 톱니바퀴가 놓여 있다. 책상을 클릭해 다가간 뒤 집자.']},
   findGearL:{view:'desk',h:['톱니가 하나 더 필요하다. 아직 열어 보지 않은 곳이 있을 것이다.','책상에는 서랍이 하나 있다.','책상 서랍을 클릭(또는 드래그)해서 열고 안에 든 큰 톱니바퀴를 집자.']},
@@ -236,6 +236,8 @@ function update(dt){
   // 서랍 / 상자 뚜껑
   if(!(ptr.down&&ptr.it===IT.deskDrawer))deskS.open+=(deskS.target-deskS.open)*Math.min(1,dt*7);deskS.g.position.x=.08+deskS.open*.36;
   if(!(ptr.down&&ptr.it===IT.boxLid))boxS.open+=(boxS.target-boxS.open)*Math.min(1,dt*8);boxS.lid.position.x=boxS.open*.17;
+  if(boxS.target!==boxS.seen){boxS.seen=boxS.target;   // 뚜껑을 열면 위에서 상자 안을 들여다보는 시점으로 옮긴다
+    if(S.mode==='focus'&&S.view==='shelf'&&!(ptr.down&&ptr.it===IT.boxLid)){const vv=boxS.target>.5?VIEWS.shelfIn:VIEWS.shelf;flyTo(vv.pos,vv.tgt,46,S.fast?.05:.9);}}
   // 진자 (단진자 운동방정식 + 탈진기)
   if(clockS.running){const p=clockS,th0=p.th;p.om+=(-(9.81/.64)*Math.sin(p.th)-.04*p.om)*dt;p.th+=p.om*dt;
     if(th0*p.th<=0&&th0!==p.th){p.om=Math.sign(p.om||1)*lerp(Math.abs(p.om),.5,.6);(p.om>0?SFX.tick:SFX.tock)();}p.pend.rotation.z=p.th;}

@@ -722,17 +722,35 @@ const shelf=G(scene,-1.3,0,-2.8);const boxS={open:0,target:0};
   regPickup('keyBow',kb,'shelf',()=>boxS.open>.6,.05);
   reg('shelfBody',hitProxy(shelf,rbox(1.5,.5,.06,.01,1),0,1.22,-.11),{view:'shelf',label:'책장',click(){}});
   obstacles.push({x0:-2.3,x1:-.3,z0:-3.2,z1:-2.4});
-  // 고리 연동 도해 (북쪽 벽 액자)
+  // 북쪽 벽 액자
   const fr=G(scene,1.15,1.72,-2.972);M(rbox(.78,.78,.03,.008),MAT.ebony,fr);M(rbox(.72,.72,.012,.004),MAT.brass,fr,0,0,.012,false);
-  const ft=canvasTex(700,700,(g,w)=>{const c=w/2;g.fillStyle='#e2d3ab';g.fillRect(0,0,w,w);for(let i=0;i<2500;i++){g.fillStyle=`rgba(90,60,20,${rr(.02,.07)})`;g.fillRect(rnd()*w,rnd()*w,rr(1,5),1);}
-    g.strokeStyle='#33230c';g.fillStyle='#33230c';g.lineWidth=3;[96,160,224].forEach((r,i)=>{g.lineWidth=18;g.globalAlpha=.25;g.beginPath();g.arc(c,c+20,r,0,TAU);g.stroke();g.globalAlpha=1;g.lineWidth=3;
-      g.beginPath();g.arc(c,c+20,r-11,0,TAU);g.stroke();g.beginPath();g.arc(c,c+20,r+11,0,TAU);g.stroke();});
-    const arrow=(r,a0,a1)=>{g.lineWidth=5;g.beginPath();g.arc(c,c+20,r,a0,a1,a1<a0);g.stroke();const x=c+Math.cos(a1)*r,y=c+20+Math.sin(a1)*r,d=a1<a0?-1:1;g.save();g.translate(x,y);g.rotate(a1+d*PI/2);g.beginPath();g.moveTo(0,0);g.lineTo(-16,-9);g.lineTo(-16,9);g.closePath();g.fill();g.restore();};
-    arrow(224,-2.2,-1.3);arrow(160,-1.3,-2.2);arrow(96,-1.3,-2.2);g.font='bold 30px serif';g.textAlign='center';g.fillText('세 겹 고리의 맞물림',c,48);
-    g.font='22px serif';g.fillText('바깥 고리를 돌리면 안의 두 고리가 거꾸로 따라 돌고,',c,w-78);g.fillText('가운데 고리는 안쪽 고리를 함께 끌며, 안쪽 고리는 홀로 돈다.',c,w-46);
-    g.fillRect(c-5,20+c-250,10,34);g.strokeRect(14,14,w-28,w-28);});
-  M(new THREE.PlaneGeometry(.68,.68),St({map:ft,roughness:.9,envMapIntensity:.04}),fr,0,0,.0185,false);
-  reg('ringChart',fr,{view:'chart',label:'벽에 걸린 도해',click(){toast('세 겹 고리가 서로 어떻게 맞물려 도는지 그려 놓았다. 바깥 → 가운데 → 안쪽 순으로 맞추라는 뜻일까.');}});
+  const ft=canvasTex(700,700,(g,w)=>{const h=w,hz=h*.6;   // 그림: 새벽의 항구 (장식)
+    const sky=g.createLinearGradient(0,0,0,hz);sky.addColorStop(0,'#27406e');sky.addColorStop(.5,'#8d8fb8');sky.addColorStop(.82,'#f0b98c');sky.addColorStop(1,'#ffe1a4');g.fillStyle=sky;g.fillRect(0,0,w,hz);
+    const sx=w*.62,sg=g.createRadialGradient(sx,hz,4,sx,hz,260);sg.addColorStop(0,'rgba(255,250,225,1)');sg.addColorStop(.1,'rgba(255,236,180,.9)');sg.addColorStop(.5,'rgba(255,200,140,.25)');sg.addColorStop(1,'rgba(255,200,140,0)');g.fillStyle=sg;g.fillRect(0,0,w,hz);
+    for(let k=0;k<7;k++){g.fillStyle=`rgba(255,${rr(190,225)|0},${rr(170,200)|0},${rr(.25,.5)})`;g.beginPath();g.ellipse(rnd()*w,rr(.12,.5)*h,rr(60,170),rr(6,16),0,0,TAU);g.fill();}
+    const sea=g.createLinearGradient(0,hz,0,h);sea.addColorStop(0,'#e9b98a');sea.addColorStop(.2,'#6f86a8');sea.addColorStop(1,'#16263f');g.fillStyle=sea;g.fillRect(0,hz,w,h-hz);
+    for(let i=0;i<420;i++){const y=hz+Math.pow(rnd(),1.6)*(h-hz),k=(y-hz)/(h-hz),sp=20+k*150,x=sx+rr(-sp,sp);g.fillStyle=`rgba(255,${rr(215,245)|0},${rr(160,200)|0},${rr(.25,.8)*(1-k*.5)})`;g.fillRect(x,y,rr(8,26)*(1+k*2),rr(1.5,3.5));}
+    for(let i=0;i<500;i++){const y=hz+rnd()*(h-hz);g.fillStyle=`rgba(${rnd()<.5?'10,20,40':'200,215,235'},${rr(.05,.2)})`;g.fillRect(rnd()*w,y,rr(10,50),rr(1,2.5));}
+    // 먼 곶과 등대
+    g.fillStyle='#3a3f5c';g.beginPath();g.moveTo(0,hz);g.lineTo(0,hz-46);g.quadraticCurveTo(90,hz-70,170,hz-26);g.quadraticCurveTo(210,hz-8,250,hz);g.closePath();g.fill();
+    g.fillStyle='#2a2e48';g.fillRect(88,hz-128,16,74);g.beginPath();g.moveTo(84,hz-128);g.lineTo(96,hz-150);g.lineTo(108,hz-128);g.closePath();g.fill();
+    const lg=g.createRadialGradient(96,hz-134,2,96,hz-134,46);lg.addColorStop(0,'rgba(255,240,170,1)');lg.addColorStop(1,'rgba(255,240,170,0)');g.fillStyle=lg;g.fillRect(40,hz-190,112,112);
+    // 범선
+    const bx=w*.36,by=hz+70;g.fillStyle='#141826';g.beginPath();g.moveTo(bx-120,by-30);g.lineTo(bx+130,by-30);g.lineTo(bx+150,by-52);g.lineTo(bx+168,by-52);g.quadraticCurveTo(bx+140,by+16,bx+90,by+18);g.lineTo(bx-86,by+18);g.quadraticCurveTo(bx-116,by+6,bx-120,by-30);g.closePath();g.fill();
+    g.strokeStyle='#141826';g.lineWidth=6;for(const [mx,mh] of [[-60,250],[20,300],[96,230]]){g.beginPath();g.moveTo(bx+mx,by-30);g.lineTo(bx+mx,by-30-mh);g.stroke();}
+    g.lineWidth=1.6;for(const [a,b,c,d] of [[-60,-280,-150,-40],[20,-330,-60,-280],[20,-330,96,-260],[96,-260,168,-52],[20,-330,168,-52]]){g.beginPath();g.moveTo(bx+a,by+b);g.lineTo(bx+c,by+d);g.stroke();}
+    const sail=(mx,y0,wd,ht)=>{const s=g.createLinearGradient(bx+mx-wd,0,bx+mx+wd,0);s.addColorStop(0,'#c9b48e');s.addColorStop(.6,'#f6e4bb');s.addColorStop(1,'#a8926e');g.fillStyle=s;g.beginPath();g.moveTo(bx+mx-wd,by+y0);g.quadraticCurveTo(bx+mx,by+y0-10,bx+mx+wd,by+y0);g.quadraticCurveTo(bx+mx+wd+12,by+y0+ht*.5,bx+mx+wd*.92,by+y0+ht);g.quadraticCurveTo(bx+mx,by+y0+ht+10,bx+mx-wd*.92,by+y0+ht);g.quadraticCurveTo(bx+mx-wd+10,by+y0+ht*.5,bx+mx-wd,by+y0);g.closePath();g.fill();};
+    sail(-60,-262,40,62);sail(-60,-188,50,70);sail(-60,-106,56,66);sail(20,-312,42,64);sail(20,-236,54,74);sail(20,-150,62,78);sail(20,-62,62,26);sail(96,-240,36,58);sail(96,-172,46,66);sail(96,-96,50,58);
+    g.fillStyle='rgba(10,14,28,.55)';g.beginPath();g.ellipse(bx+20,by+30,170,12,0,0,TAU);g.fill();
+    // 부두
+    g.fillStyle='#0f1220';g.fillRect(0,h-70,w,70);for(let x=30;x<w;x+=110){g.fillRect(x,h-104,16,40);g.beginPath();g.arc(x+8,h-104,10,0,TAU);g.fill();}
+    g.strokeStyle='rgba(20,22,36,.9)';g.lineWidth=3;for(let x=38;x<w-110;x+=110){g.beginPath();g.moveTo(x,h-98);g.quadraticCurveTo(x+55,h-72,x+110,h-98);g.stroke();}
+    g.strokeStyle='rgba(30,30,50,.8)';g.lineWidth=1.6;for(let i=0;i<6;i++){const qx=w*(.55+rnd()*.4),qy=h*(.1+rnd()*.25);g.beginPath();g.moveTo(qx-8,qy-3);g.quadraticCurveTo(qx-3,qy-8,qx,qy);g.quadraticCurveTo(qx+3,qy-8,qx+8,qy-3);g.stroke();}
+    for(let i=0;i<4200;i++){g.strokeStyle=`rgba(${rnd()<.5?'255,240,210':'10,10,30'},${rr(.02,.07)})`;g.lineWidth=rr(1,3);const px=rnd()*w,py=rnd()*h;g.beginPath();g.moveTo(px,py);g.lineTo(px+rr(-14,14),py+rr(-4,4));g.stroke();}
+    const vg=g.createRadialGradient(w/2,h/2,h*.32,w/2,h/2,w*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.42)');g.fillStyle=vg;g.fillRect(0,0,w,h);});
+  M(new THREE.PlaneGeometry(.68,.68),St({map:ft,roughness:.7,envMapIntensity:.04,emissive:0x222226,emissiveMap:ft,emissiveIntensity:.45}),fr,0,0,.0185,false);
+  put(plaque(.24,.03,(c,W,H)=>{c.font=`bold ${H*.5}px serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('새벽의 항구',W/2,H/2);},1800),fr,0,-.365,.02);
+  reg('ringChart',fr,{view:'chart',label:'벽에 걸린 그림',click(){toast('새벽빛 속에 닻을 올리는 범선을 그린 유화. 뒷면에 “언젠가 이 방을 나서는 날에”라고 적혀 있다.');}});
 }
 /* ───────────────────────── 지구의 (장식) ───────────────────────── */
 {
@@ -1093,7 +1111,7 @@ const VIEWS={
   cubeTop:{pos:[0,CY+1.12,.52],tgt:[0,CY+.2,-.02]},cubeCore:{pos:[0,CY+.46,1.5],tgt:[0,CY+.16,0]},
   desk:{pos:[-1.3,1.72,-.3],tgt:[-2.2,.8,-.3]},blueprint:{pos:[-1.72,1.66,-.3],tgt:[-2.97,1.66,-.3]},
   clock:{pos:[.34,1.2,-1.3],tgt:[2.74,.9,-1.3]},shelf:{pos:[-1.15,1.36,-1.98],tgt:[-1.15,1.09,-2.78]},
-  chart:{pos:[1.15,1.72,-1.85],tgt:[1.15,1.72,-2.97]},door:{pos:[0,1.3,1.7],tgt:[0,1.14,2.97]}};
+  chart:{pos:[1.15,1.72,-1.85],tgt:[1.15,1.72,-2.97]},shelfIn:{pos:[-1.2,1.6,-2.36],tgt:[-1.17,1.045,-2.775]},door:{pos:[0,1.3,1.7],tgt:[0,1.14,2.97]}};
 const ORBIT=['cubeFront','cubeRight','cubeBack','cubeLeft'];
 const player={x:.9,z:2.15,yaw:.32,pitch:-.12,walk:0,step:0};
 const cam={tgt:V3(0,CY,0),fly:null,lastSide:'cubeFront',fovBase:62};
@@ -1117,7 +1135,7 @@ function flyTo(pos,tgt,fov,dur,done){const p0=camera.position.clone(),t0=cam.tgt
     cam.tgt.lerpVectors(t0,t1,t);camera.lookAt(cam.tgt);setFov(lerp(f0,fov,t));},E.io,()=>{cam.fly=null;done&&done();});}
 function enterFocus(v){if(!VIEWS[v])return;if(S.mode==='explore'){_d.set(0,0,-1).applyQuaternion(camera.quaternion);cam.tgt.copy(camera.position).addScaledVector(_d,1.5);}
   if(isLocked())document.exitPointerLock();S.mode='focus';S.view=v;if(ORBIT.includes(v))cam.lastSide=v;L5.tx=L5.ty=L5.kx=L5.ky=0;
-  flyTo(VIEWS[v].pos,VIEWS[v].tgt,v.startsWith('cube')?40:46,S.fast?.05:.95);syncUI();}
+  const vv=v==='shelf'&&boxS.target>.5?VIEWS.shelfIn:VIEWS[v];flyTo(vv.pos,vv.tgt,v.startsWith('cube')?40:46,S.fast?.05:.95);syncUI();}
 function exitFocus(){if(S.mode!=='focus')return;S.mode='explore';S.view=null;L5.tx=L5.ty=L5.kx=L5.ky=0;
   const p=[player.x,1.6,player.z],cp=Math.cos(player.pitch);const t=[p[0]-Math.sin(player.yaw)*cp*1.5,p[1]+Math.sin(player.pitch)*1.5,p[2]-Math.cos(player.yaw)*cp*1.5];
   flyTo(p,t,62,S.fast?.05:.8);syncUI();lockMouse();}
@@ -1180,7 +1198,7 @@ function inspectClick(x,y){const rc=new THREE.Raycaster();rc.setFromCamera(new T
 
 /* ───────────────────────── 힌트 ───────────────────────── */
 const HINTS={
-  rings:{view:'cubeRight',h:['상자의 오른쪽 면으로 가 보자. 세 겹의 고리마다 홈이 하나씩 파여 있고, 맨 위에는 붉은 보석이 박힌 미끄럼 핀이 있다.','고리들은 서로 맞물려 있다. 바깥 고리를 돌리면 안의 두 고리가 반대 방향으로 따라 돌고, 가운데 고리는 안쪽 고리를 끌고 돈다. 안쪽 고리만 홀로 돈다. (북쪽 벽의 도해 참고)','바깥 → 가운데 → 안쪽 순서로 한 고리씩 홈을 맨 위에 맞춘 다음, 핀을 중심까지 끌어내리면 열린다.']},
+  rings:{view:'cubeRight',h:['상자의 오른쪽 면으로 가 보자. 세 겹의 고리마다 홈이 하나씩 파여 있고, 맨 위에는 붉은 보석이 박힌 미끄럼 핀이 있다.','고리들은 서로 맞물려 있다. 바깥 고리를 돌리면 안의 두 고리가 반대 방향으로 따라 돌고, 가운데 고리는 안쪽 고리를 끌고 돈다. 안쪽 고리만 홀로 돈다. 하나씩 돌려 보며 어느 고리가 따라 움직이는지 확인해 보자.','바깥 → 가운데 → 안쪽 순서로 한 고리씩 홈을 맨 위에 맞춘 다음, 핀을 중심까지 끌어내리면 열린다.']},
   takeGearM:{view:'cubeRight',h:['오른쪽 면의 고리 문이 열렸다. 그 안을 들여다보자.','문 뒤 붉은 칸 안에 구리 톱니바퀴가 걸려 있다.','오른쪽 면에서 구리 톱니바퀴를 클릭해 집자.']},
   findGearS:{view:'desk',h:['정면의 톱니열에는 톱니가 세 개 빠져 있다. 방 안에서 찾아보자.','서쪽 벽의 책상 위를 살펴보자.','책상 위, 램프 불빛 아래에 작은 톱니바퀴가 놓여 있다. 책상을 클릭해 다가간 뒤 집자.']},
   findGearL:{view:'desk',h:['톱니가 하나 더 필요하다. 아직 열어 보지 않은 곳이 있을 것이다.','책상에는 서랍이 하나 있다.','책상 서랍을 클릭(또는 드래그)해서 열고 안에 든 큰 톱니바퀴를 집자.']},
@@ -1324,6 +1342,8 @@ function update(dt){
   // 서랍 / 상자 뚜껑
   if(!(ptr.down&&ptr.it===IT.deskDrawer))deskS.open+=(deskS.target-deskS.open)*Math.min(1,dt*7);deskS.g.position.x=.08+deskS.open*.36;
   if(!(ptr.down&&ptr.it===IT.boxLid))boxS.open+=(boxS.target-boxS.open)*Math.min(1,dt*8);boxS.lid.position.x=boxS.open*.17;
+  if(boxS.target!==boxS.seen){boxS.seen=boxS.target;   // 뚜껑을 열면 위에서 상자 안을 들여다보는 시점으로 옮긴다
+    if(S.mode==='focus'&&S.view==='shelf'&&!(ptr.down&&ptr.it===IT.boxLid)){const vv=boxS.target>.5?VIEWS.shelfIn:VIEWS.shelf;flyTo(vv.pos,vv.tgt,46,S.fast?.05:.9);}}
   // 진자 (단진자 운동방정식 + 탈진기)
   if(clockS.running){const p=clockS,th0=p.th;p.om+=(-(9.81/.64)*Math.sin(p.th)-.04*p.om)*dt;p.th+=p.om*dt;
     if(th0*p.th<=0&&th0!==p.th){p.om=Math.sign(p.om||1)*lerp(Math.abs(p.om),.5,.6);(p.om>0?SFX.tick:SFX.tock)();}p.pend.rotation.z=p.th;}

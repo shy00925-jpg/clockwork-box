@@ -1328,7 +1328,7 @@ canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&S.touch){S
   if(S.mode==='explore'&&isLocked()){player.yaw-=e.movementX*.0021;player.pitch=clamp(player.pitch-e.movementY*.0021,-1.2,1.2);return;}
   if(!ptr.down&&lockFail&&S.mode==='explore'&&S.started&&!S.ended&&!cam.fly&&e.pointerType==='mouse'){mouseIn=true;player.yaw-=(e.movementX||0)*.0026;player.pitch=clamp(player.pitch-(e.movementY||0)*.0026,-1.2,1.2);return;}
   if(!ptr.down)return;const dx=e.clientX-ptr.sx,dy=e.clientY-ptr.sy,mx=e.clientX-ptr.lx,my=e.clientY-ptr.ly;ptr.lx=e.clientX;ptr.ly=e.clientY;if(Math.hypot(dx,dy)>5)ptr.moved=true;
-  if(S.mode==='explore'&&ptr.moved){player.yaw+=mx*.0042;player.pitch=clamp(player.pitch+my*.0042,-1.2,1.2);}
+  if(S.mode==='explore'&&ptr.moved){const sg=e.pointerType==='touch'?-1:1;player.yaw+=sg*mx*.0042;player.pitch=clamp(player.pitch+sg*my*.0042,-1.2,1.2);}
   else if(S.mode==='focus'&&ptr.it&&ptr.it.drag&&viewOf(ptr.it)===S.view)ptr.it.drag(rayAt(e.clientX,e.clientY),e,dx,dy);
   else if(S.mode==='inspect'&&ins.obj&&ptr.moved){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(my*.009,mx*.009,0));ins.obj.quaternion.premultiply(q);}});
 function pointerUp(e){touches.delete(e.pointerId);pinchD=0;if(!ptr.down||e.pointerId!==ptr.id)return;ptr.down=false;try{canvas.releasePointerCapture(e.pointerId);}catch(_){}

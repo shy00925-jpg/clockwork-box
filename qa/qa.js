@@ -156,7 +156,7 @@ steps.touch = function () {
   const r = j.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, x0 = G.player.x, z0 = G.player.z;
   tev(j, 'pointerdown', cx, cy, 9); tev(j, 'pointermove', cx, cy - 60, 9); QA.pump(1); const d = Math.hypot(G.player.x - x0, G.player.z - z0); QA.ok(d > .8, '스틱 위로 → 전진: ' + d.toFixed(2) + 'm');
   // 스틱을 누른 채 다른 손가락으로 시점 회전 (멀티터치)
-  const y0 = G.player.yaw; tev(cv, 'pointerdown', 500, 300, 11); tev(cv, 'pointermove', 560, 300, 11); tev(cv, 'pointermove', 640, 305, 11); tev(cv, 'pointerup', 640, 305, 11); QA.pump(.2); QA.ok(Math.abs(G.player.yaw - y0) > .2, '스틱 + 다른 손가락으로 시점 회전');
+  const y0 = G.player.yaw; tev(cv, 'pointerdown', 500, 300, 11); tev(cv, 'pointermove', 560, 300, 11); tev(cv, 'pointermove', 640, 305, 11); tev(cv, 'pointerup', 640, 305, 11); QA.pump(.2); QA.ok(Math.abs(G.player.yaw - y0) > .2, '스틱 + 다른 손가락으로 시점 회전'); QA.ok(G.player.yaw < y0, '터치: 오른쪽으로 끌면 시점이 오른쪽으로 돈다');
   tev(j, 'pointerup', cx, cy - 60, 9); const x1 = G.player.x, z1 = G.player.z; QA.pump(.5); QA.ok(Math.hypot(G.player.x - x1, G.player.z - z1) < 1e-6, '스틱을 놓으면 정지');
   G.player.x = .9; G.player.z = 2.15; G.player.yaw = .32; G.player.pitch = -.12; QA.pump(.2);
   // 탭으로 접근 + 두 번째 손가락은 탭으로 처리하지 않음
